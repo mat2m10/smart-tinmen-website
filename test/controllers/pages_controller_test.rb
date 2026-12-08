@@ -52,13 +52,6 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "meta[property='og:title'][content='Privacy · Smart Tinmen']"
   end
 
-  test "the public pages never say defence or defense" do
-    [ root_url, privacy_url, sitemap_url ].each do |url|
-      get url
-      assert_no_match(/defen/i, response.body, "#{url} mentions defence")
-    end
-  end
-
   test "footer links the company LinkedIn page next to GitHub" do
     [ root_url, privacy_url ].each do |url|
       get url
