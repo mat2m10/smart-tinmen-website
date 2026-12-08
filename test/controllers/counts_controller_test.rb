@@ -68,4 +68,15 @@ class CountsControllerTest < ActionDispatch::IntegrationTest
     assert_not_empty keys
     keys.each { |k| assert_no_match(/127\.0\.0\.1/, k) }
   end
+
+  test "the rate-limit hash uses a purpose-derived key, not secret_key_base" do
+    derived = CountsController.rate_limit_hmac_key
+    assert_equal 32, derived.bytesize
+    assert_not_equal Rails.application.secret_key_base, derived
+
+    count "field_lab_sow"
+    keys = CountsController::RATE_LIMIT_STORE.instance_variable_get(:@data).keys.join(" ")
+    assert_includes keys, OpenSSL::HMAC.hexdigest("SHA256", derived, "127.0.0.1")
+    assert_not_includes keys, OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "127.0.0.1")
+  end
 end
