@@ -23,7 +23,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav.st-nav a[href='#field-lab']", text: "Field Lab"
     assert_select "section#field-lab [data-controller='field-lab']" do
       assert_select "canvas[role='img'][aria-label]", 2
-      assert_select "canvas[data-action='pointerdown->field-lab#sow']"
+      assert_select "canvas[data-action='click->field-lab#sow']"
       [ "Sow 5 weeds", "Pause", "Step", "Reset" ].each do |label|
         assert_select "button[type='button']", text: label
       end
