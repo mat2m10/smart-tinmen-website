@@ -50,6 +50,8 @@ class Household::SessionsControllerTest < ActionDispatch::IntegrationTest
     get "/auth/google_oauth2/callback"
     get household_root_path
     csp = response.headers["Content-Security-Policy"]
+    assert_match(%r{style-src 'self' https://fonts.googleapis.com 'nonce-}, csp)
+    assert_includes csp, "font-src 'self' https://fonts.gstatic.com"
     assert_includes csp, "style-src-attr 'unsafe-inline'"
     assert_includes csp, "img-src 'self' data: blob:"
     assert_includes csp, "media-src 'self' blob:"

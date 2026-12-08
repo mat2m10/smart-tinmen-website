@@ -1,23 +1,18 @@
 # Be sure to restart your server when you modify this file.
 
 # Content Security Policy for the whole app: only our own origin may supply
-# scripts, styles, images, fonts and connections. The household app widens
-# this for its own needs in Household::BaseController (style attributes,
-# blob: previews) and for the Google sign-in form.
+# scripts, styles, images, fonts and connections. Controllers widen it where
+# they need to: Household::BaseController (Google Fonts, style attributes,
+# blob: previews), the household sign-in and invite pages (Google sign-in),
+# and PagesController (Google Fonts until ST-19 self-hosts them).
 # See https://guides.rubyonrails.org/security.html#content-security-policy-header
 
-# TODO remove after ST-19: the layouts still load Google Fonts. Drop these two
-# hosts once the fonts are self-hosted (the household layout loads Nunito and
-# Material Symbols from Google too, so check both layouts first).
 Rails.application.configure do
-  google_fonts_css = "https://fonts.googleapis.com"   # TODO remove after ST-19
-  google_fonts_files = "https://fonts.gstatic.com"    # TODO remove after ST-19
-
   config.content_security_policy do |policy|
     policy.default_src     :self
     policy.script_src      :self
-    policy.style_src       :self, google_fonts_css
-    policy.font_src        :self, google_fonts_files
+    policy.style_src       :self
+    policy.font_src        :self
     policy.img_src         :self, :data
     policy.connect_src     :self
     policy.object_src      :none

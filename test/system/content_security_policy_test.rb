@@ -39,12 +39,25 @@ class ContentSecurityPolicyTest < ApplicationSystemTestCase
       assert_selector ".hh-page"
       assert_no_csp_violations
     end
+    assert icon_font_loaded?, "the Material Symbols icon font did not load under the CSP"
     click_on "Agenda" # a Turbo visit keeps the same nonce and the importmap
     assert_selector "nav a[aria-current='page']", text: "Agenda"
     assert_no_csp_violations
   end
 
   private
+
+  # The icons are ligatures: with the font, "logout" is one square glyph;
+  # without it (blocked by the CSP) it is the word, several times wider.
+  def icon_font_loaded?
+    page.evaluate_async_script(<<~JS)
+      const done = arguments[arguments.length - 1]
+      document.fonts.ready.then(() => {
+        const icon = document.querySelector(".hh-signout .ms").getBoundingClientRect()
+        done(icon.width > 0 && icon.width < 1.5 * icon.height)
+      })
+    JS
+  end
 
   def assert_no_csp_violations
     messages = page.driver.browser.logs.get(:browser).map(&:message)
