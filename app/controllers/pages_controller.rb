@@ -1,14 +1,8 @@
 # The public site. It has no forms and no login, so it sets no cookie: the
-# session is skipped and the layout renders no CSRF token.
+# session is skipped and the layout renders no CSRF token. Its fonts are
+# self-hosted, so the app-wide Content Security Policy ('self' only) applies.
 class PagesController < ApplicationController
   include Sessionless
-
-  # TODO remove after ST-19: the public layout still loads Google Fonts until
-  # the self-hosted fonts are merged; then the app-wide 'self' is enough.
-  content_security_policy do |policy|
-    policy.style_src :self, "https://fonts.googleapis.com"
-    policy.font_src :self, "https://fonts.gstatic.com"
-  end
 
   # Crawlers, link previews, uptime checks and scripts: not counted as views.
   # The user agent is only read here, never stored.
