@@ -27,11 +27,45 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".st-figure-line a[href='https://github.com/mat2m10/generate_aruco'] .st-sr", text: /on GitHub/
   end
 
+  test "home carries the Q1 offer in the lede, services intro, title and description" do
+    title = "Smart Tinmen · Sensing prototypes for farms, sea and nature"
+    description = "Small studio for sensing prototypes on farms, at sea and in the wild: drones, camera rigs " \
+                  "and the AI behind them, from a first field test to a working pilot."
+    get root_url
+    assert_select "title", title
+    assert_select "meta[property='og:title'][content=?]", title
+    assert_select "meta[name='twitter:title'][content=?]", title
+    assert_select "meta[name='description'][content=?]", description
+    assert_select "meta[property='og:description'][content=?]", description
+    assert_select "link[rel='canonical'][href='https://smarttinmen.com/']"
+    assert_select ".st-hero p.st-lede", text: /\A\s*We build sensing prototypes for work on farms, at sea and in the wild: underwater drones,\s+weeding robots, camera rigs and the AI that runs on them\. From a first field test to a working\s+pilot, one small team does the electronics, firmware, software and deployment\.\s*\z/
+    assert_select "#services .st-sec-head p", text: /\ASmall, hands-on engagements that start with a short, paid first test\. /
+    assert_select ".st-hero h1", text: "Robots and sensors that keep working outside the lab."
+    assert_select ".st-hero .st-eyebrow", text: "Product prototyping studio · robotics · sensing · AI"
+    assert_select ".st-hero .st-cta-row a", text: "Start a project"
+    assert_select ".st-hero .st-cta-row a", text: "See the work"
+  end
+
+  test "privacy keeps its own title and canonical link" do
+    get privacy_url
+    assert_select "link[rel='canonical'][href='https://smarttinmen.com/privacy']"
+    assert_select "meta[property='og:title'][content='Privacy · Smart Tinmen']"
+  end
+
+  test "footer links the company LinkedIn page next to GitHub" do
+    [ root_url, privacy_url ].each do |url|
+      get url
+      assert_select "footer.st-footer .st-footer-links a[href='https://www.linkedin.com/company/smart-tinmen']", text: /LinkedIn/
+      assert_select "footer.st-footer .st-footer-links a[href='https://github.com/mat2m10']", text: /GitHub/
+    end
+  end
+
   test "home makes no third-party requests" do
     get root_url
     head = response.body[/<head>.*<\/head>/m]
     assert_no_match %r{fonts\.(googleapis|gstatic)\.com}, response.body
-    assert_no_match %r{<(link|script)[^>]+(href|src)="https?://}i, head
+    # rel="canonical" names our own URL; browsers do not fetch it.
+    assert_no_match %r{<(link|script)(?![^>]*rel="canonical")[^>]+(href|src)="https?://}i, head
     assert_select "link[rel='preload'][as='font'][crossorigin]", 2
   end
 
