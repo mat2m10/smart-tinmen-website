@@ -3,8 +3,8 @@
 # Content Security Policy for the whole app: only our own origin may supply
 # scripts, styles, images, fonts and connections. Controllers widen it where
 # they need to: Household::BaseController (Google Fonts, style attributes,
-# blob: previews), the household sign-in and invite pages (Google sign-in),
-# and PagesController (Google Fonts until ST-19 self-hosts them).
+# blob: previews) and the household sign-in and invite pages (Google sign-in).
+# The public site (PagesController) uses the app-wide policy as is.
 # See https://guides.rubyonrails.org/security.html#content-security-policy-header
 
 Rails.application.configure do

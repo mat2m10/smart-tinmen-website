@@ -6,3 +6,8 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc
 ]
+
+# The counter key (POST /count, ST-16): filtered so the request log never pairs
+# a client address with what that client clicked. Exact match only, so params
+# like "keys" (push subscriptions) or "monkey" are left alone.
+Rails.application.config.filter_parameters << /\Akey\z/

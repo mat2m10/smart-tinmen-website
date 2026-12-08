@@ -3,6 +3,8 @@ Rails.application.routes.draw do
   root "pages#home"
   get "privacy" => "pages#privacy", as: :privacy
   get "sitemap.xml" => "pages#sitemap", format: false, defaults: { format: "xml" }, as: :sitemap
+  # Cookie-free aggregate counter (ST-16): POST {"key": "..."}, answers 204.
+  post "count" => "counts#create", as: :count
 
   # Household app: private, not linked from the public site.
   get "household/login" => "household/sessions#new", as: :household_login
