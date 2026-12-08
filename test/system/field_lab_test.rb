@@ -12,6 +12,9 @@ class FieldLabTest < ApplicationSystemTestCase
       assert_button "Play"
       assert_text "Paused."
 
+      click_on "Step"
+      assert_text(/Step: (weed detected|removing the weed|weed removed|driving|turning)/)
+
       click_on "Sow 5 weeds"
       assert_text "Sowed 5 weeds."
 

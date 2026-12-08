@@ -39,6 +39,12 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--teal); outline-
 h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
 p { margin: 0; }
 
+/* Visually hidden, still read by screen readers. */
+.st-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Skip link: hidden until focused with the keyboard. */
+.st-skip { position: absolute; left: 16px; top: -100px; z-index: 10; padding: 10px 16px; border-radius: 9px; background: var(--ink); color: var(--paper); font-weight: 600; text-decoration: none; }
+.st-skip:focus { top: 12px; }
+
 .st-wrap { max-width: 1120px; margin: 0 auto; padding-inline: 24px; }
 @media (max-width: 480px) { .st-wrap { padding-inline: 16px; } }
 
@@ -51,7 +57,7 @@ p { margin: 0; }
 .st-brand img { width: 40px; height: 40px; }
 .st-brand span { font: 800 18px/1 var(--display); font-stretch: 118%; letter-spacing: 0.01em; text-transform: uppercase; }
 .st-nav { display: flex; gap: 22px; flex-wrap: wrap; font-size: 14.5px; font-weight: 500; }
-.st-nav a { color: var(--muted); text-decoration: none; }
+.st-nav a { color: var(--muted); text-decoration: none; padding-block: 4px; }
 .st-nav a:hover { color: var(--ink); }
 
 /* ── Hero ── */
@@ -64,7 +70,7 @@ p { margin: 0; }
 .st-cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
 .st-btn { display: inline-block; padding: 13px 22px; border-radius: 10px; font-weight: 600; text-decoration: none; font-size: 15px; transition: transform 0.15s; }
 .st-btn-primary { background: var(--ink); color: var(--paper); }
-.st-btn-ghost { border: 1.5px solid var(--line); color: var(--ink); }
+.st-btn-ghost { border: 1.5px solid var(--muted); color: var(--ink); }
 .st-btn:hover { transform: translateY(-1px); }
 @media (prefers-reduced-motion: reduce) { .st-btn { transition: none; } .st-btn:hover { transform: none; } }
 
@@ -117,15 +123,15 @@ p { margin: 0; }
 .st-lab-field canvas { aspect-ratio: 180 / 110; cursor: crosshair; touch-action: manipulation; }
 .st-lab-cam { margin: 0; padding: 18px 18px 12px; }
 .st-lab-cam canvas { aspect-ratio: 25 / 21; }
-.st-lab-cam figcaption { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; padding-inline: 8px; font: 500 11.5px/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+.st-lab-cam figcaption { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; padding-inline: 8px; font: 500 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
 .st-lab-cam figcaption span + span { color: var(--teal); }
 .st-lab-stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .st-lab-stats div { padding: 12px 14px; border-right: 1.5px solid var(--line); }
 .st-lab-stats div:last-child { border-right: 0; }
-.st-lab-stats dt { font: 500 11px/1.35 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.st-lab-stats dt { font: 500 12px/1.35 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .st-lab-stats dd { margin: 4px 0 0; font: 800 24px/1.1 var(--display); font-stretch: 110%; font-variant-numeric: tabular-nums; }
 .st-lab-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.st-lab-controls button { font: 600 14px var(--body); padding: 10px 16px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.st-lab-controls button { font: 600 14px var(--body); padding: 10px 16px; border-radius: 9px; border: 1.5px solid var(--muted); background: var(--surface); color: var(--ink); cursor: pointer; }
 .st-lab-controls button:first-child { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .st-lab-controls button:hover { border-color: var(--teal); }
 .st-lab-status { margin-left: 6px; font: 400 12.5px/1.4 var(--mono); color: var(--muted); }
@@ -161,7 +167,7 @@ p { margin: 0; }
 .st-contact ol { margin: 16px 0 0; padding-left: 20px; color: var(--muted); display: grid; gap: 6px; }
 .st-mailbox { padding: 30px; }
 .st-addr { display: block; font: 500 clamp(1.1rem, 2.6vw, 1.5rem)/1.3 var(--mono); word-break: break-all; }
-.st-mailbox button { margin-top: 16px; font: 600 14px var(--body); padding: 10px 16px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; }
+.st-mailbox button { margin-top: 16px; font: 600 14px var(--body); padding: 10px 16px; border-radius: 9px; border: 1.5px solid var(--muted); background: var(--paper); color: var(--ink); cursor: pointer; }
 .st-mailbox small { display: block; margin-top: 12px; color: var(--muted); font-size: 13px; }
 
 /* ── Footer ── */

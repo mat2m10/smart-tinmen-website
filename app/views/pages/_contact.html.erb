@@ -2,6 +2,7 @@
     FILE: app/views/pages/_contact.html.erb
     PURPOSE: Contact — what to send us, and the email address.
     The copy button uses app/javascript/controllers/clipboard_controller.js.
+    The mail link opens with a subject and the three questions below prefilled.
     ============================================================ %>
 
 <section id="contact" class="st-block">
@@ -16,8 +17,16 @@
     </div>
     <div class="st-plate st-mailbox" data-controller="clipboard"><i class="st-rv"></i>
       <div class="st-eyebrow">Email</div>
-      <a class="st-addr" href="mailto:info@smarttinmen.com" data-clipboard-target="source">info@smarttinmen.com</a>
+      <%= mail_to "info@smarttinmen.com", class: "st-addr", data: { clipboard_target: "source" },
+            subject: "Project enquiry",
+            body: "What we want to build:
+
+Constraints (budget, timeline, environment):
+
+What success looks like:
+" %>
       <button type="button" data-action="clipboard#copy" data-clipboard-target="button">Copy address</button>
+      <span class="st-sr" role="status" data-clipboard-target="status"></span>
       <small>We reply within 1–2 business days with a scoped plan and an estimate.</small>
     </div>
   </div>
