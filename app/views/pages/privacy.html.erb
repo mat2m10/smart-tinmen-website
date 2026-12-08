@@ -1,0 +1,43 @@
+<%# ============================================================
+    FILE: app/views/pages/privacy.html.erb
+    PURPOSE: Privacy statement for the public site (ST-22, text by green:
+    care/st-22-privacy.md in the HQ repo). Covers the public pages only.
+    Update "Last updated" whenever the text changes.
+    ============================================================ %>
+
+<% content_for :title, "Privacy · Smart Tinmen" %>
+<% content_for :description, "How smarttinmen.com handles your data: no cookies, no trackers, and what happens when you email us." %>
+
+<%= render 'pages/header' %>
+<main id="main">
+  <article class="st-block st-legal-page">
+    <div class="st-wrap">
+      <div class="st-eyebrow">Last updated: 8 December 2026</div>
+      <h1 class="st-h2">Privacy</h1>
+
+      <h2>Who we are</h2>
+      <p>Smart Tinmen is a product prototyping studio run by Matthieu de Hemptinne and Harold Loop. Registered in the Netherlands as Smart-Tinmen, KVK 98039644, btw NL005305612B46. Questions about your data: <%= mail_to "info@smarttinmen.com" %>.</p>
+
+      <h2>What this website collects</h2>
+      <p>Almost nothing.</p>
+      <ul>
+        <li><strong>No cookies.</strong> The public pages set no cookies at all, not even a session cookie, so there is no cookie banner.</li>
+        <li><strong>No trackers or third parties.</strong> Fonts, scripts and images all come from smarttinmen.com itself; your browser does not contact Google, social networks or analytics services when you visit. Our Content Security Policy blocks such requests.</li>
+        <li><strong>Server logs.</strong> Like any web server, our hosting platform (Heroku) logs technical details of each request, including the IP address and the page requested, to keep the site running and secure. We do not use them to track visitors.</li>
+      </ul>
+
+      <h2>When you email us</h2>
+      <p>If you write to <%= mail_to "info@smarttinmen.com" %>, we receive your name, email address and whatever you put in the message. Our mail runs on Google Workspace. We use it only to answer you and to discuss a possible project. We do not add you to a mailing list and we do not share your message with anyone else.</p>
+
+      <h2>How long we keep it</h2>
+      <p>Enquiries that do not become a project are deleted at the latest 12 months after our last exchange. If we work together, we keep project mail as long as the project and our legal bookkeeping duties require (Dutch law: 7 years for invoices and records).</p>
+
+      <h2>Your rights</h2>
+      <p>Under the GDPR you can ask us what we hold about you, ask us to correct it, or ask us to delete it. Email <%= mail_to "info@smarttinmen.com" %> and we answer within one month. If you think we handle your data wrongly, you can complain to the Dutch data protection authority, the <a href="https://autoriteitpersoonsgegevens.nl">Autoriteit Persoonsgegevens</a>.</p>
+
+      <h2>Changes</h2>
+      <p>If this changes, for example if we add a form, we update this page and its date first.</p>
+    </div>
+  </article>
+</main>
+<%= render 'pages/footer' %>

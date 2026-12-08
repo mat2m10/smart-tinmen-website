@@ -61,6 +61,29 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "application/xml", response.media_type
     assert_includes response.body, "<loc>#{root_url}</loc>"
+    assert_includes response.body, "<loc>#{privacy_url}</loc>"
+  end
+
+  test "privacy page renders the statement, the legal details and links back home" do
+    get privacy_url
+    assert_response :success
+    assert_select "title", "Privacy · Smart Tinmen"
+    assert_select "main#main h1", "Privacy"
+    [ "Who we are", "What this website collects", "When you email us", "How long we keep it",
+      "Your rights", "Changes" ].each { |heading| assert_select "main h2", heading }
+    assert_select "main p", text: /KVK 98039644, btw NL005305612B46/
+    assert_select "main li", text: /Server logs.*IP address/
+    assert_select "nav.st-nav a[href='/#contact']", text: "Contact"
+  end
+
+  test "footer carries the legal details, the town only and a Privacy link" do
+    [ root_url, privacy_url ].each do |url|
+      get url
+      assert_select "footer.st-footer" do
+        assert_select ".st-legal", text: /© #{Time.current.year} Smart Tinmen · KVK 98039644 · btw NL005305612B46 · Sint Kruis, Netherlands · Privacy/
+        assert_select "a[href='/privacy']", text: "Privacy"
+      end
+    end
   end
 
   test "link previews use the 1200x630 image" do
@@ -81,12 +104,28 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     get sitemap_url
     assert_response :success
     assert_nil response.headers["Set-Cookie"]
+
+    get privacy_url
+    assert_response :success
+    assert_nil response.headers["Set-Cookie"]
+    assert_select "meta[name='csrf-token']", 0
   ensure
     ActionController::Base.allow_forgery_protection = forgery
   end
 
   test "the home page sends a self-only Content Security Policy with a script nonce" do
     get root_url
+    assert_self_only_csp
+  end
+
+  test "the privacy page sends the same self-only Content Security Policy" do
+    get privacy_url
+    assert_self_only_csp
+  end
+
+  private
+
+  def assert_self_only_csp
     csp = response.headers["Content-Security-Policy"]
     assert csp, "no Content-Security-Policy header"
     [ "default-src 'self'", "img-src 'self' data:", "connect-src 'self'", "object-src 'none'",

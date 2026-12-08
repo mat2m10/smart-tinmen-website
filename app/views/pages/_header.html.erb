@@ -1,9 +1,11 @@
 <%# ============================================================
     FILE: app/views/pages/_header.html.erb
     PURPOSE: Top navigation bar — logo + nav links.
+    On pages other than home the section links point back to the home page.
     ============================================================ %>
 
 <a class="st-skip" href="#main">Skip to content</a>
+<% home = current_page?(root_path) ? "" : root_path %>
 <header class="st-header">
   <div class="st-wrap">
     <a href="/" class="st-brand">
@@ -11,11 +13,11 @@
       <span>Smart Tinmen</span>
     </a>
     <nav class="st-nav" aria-label="Main">
-      <a href="#work">Work</a>
-      <a href="#field-lab">Field Lab</a>
-      <a href="#services">Services</a>
-      <a href="#team">Team</a>
-      <a href="#contact">Contact</a>
+      <a href="<%= home %>#work">Work</a>
+      <a href="<%= home %>#field-lab">Field Lab</a>
+      <a href="<%= home %>#services">Services</a>
+      <a href="<%= home %>#team">Team</a>
+      <a href="<%= home %>#contact">Contact</a>
     </nav>
   </div>
 </header>

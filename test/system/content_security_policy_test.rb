@@ -26,6 +26,12 @@ class ContentSecurityPolicyTest < ApplicationSystemTestCase
     assert_no_csp_violations
   end
 
+  test "the privacy page renders without CSP violations" do
+    visit privacy_url
+    assert_selector "h1", text: "Privacy"
+    assert_no_csp_violations
+  end
+
   test "the household app renders and runs its scripts without CSP violations" do
     visit household_login_url
     assert_button "Sign in with Google"
