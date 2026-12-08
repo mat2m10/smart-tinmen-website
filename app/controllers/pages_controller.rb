@@ -13,6 +13,9 @@ class PagesController < ApplicationController
     count_page_view
   end
 
+  def privacy
+  end
+
   def sitemap
     expires_in 1.day, public: true
   end
