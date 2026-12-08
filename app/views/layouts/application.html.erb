@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#0D1615" media="(prefers-color-scheme: dark)">
     <meta name="description" content="<%= content_for?(:description) ? yield(:description) : 'Product prototyping studio for robotics, sensing and AI. Underwater drones, weeding robots, 3D capture and drone vision that keep working outside the lab.' %>">
 
-    <%= csrf_meta_tags %>
+    <%# No csrf_meta_tags: the public pages have no forms and set no session cookie (PagesController). %>
     <%= csp_meta_tag %>
 
     <!-- Favicons -->

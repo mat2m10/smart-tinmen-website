@@ -1,6 +1,10 @@
 class Household::SessionsController < Household::BaseController
   skip_before_action :require_household_user
 
+  # "Sign in with Google" posts to OmniAuth, which redirects to Google: form-action
+  # also covers that redirect.
+  content_security_policy { |policy| policy.form_action :self, "https://accounts.google.com" }
+
   def new
     redirect_to household_root_path if current_user
   end
