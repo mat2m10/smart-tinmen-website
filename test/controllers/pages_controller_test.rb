@@ -85,6 +85,13 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     ActionController::Base.allow_forgery_protection = forgery
   end
 
+  test "the sitemap gets the self-only policy too" do
+    get sitemap_url
+    csp = response.headers["Content-Security-Policy"]
+    assert_no_match(/googleapis|gstatic/, csp)
+    assert_match(/font-src 'self'(;|$)/, csp)
+  end
+
   test "the home page sends a self-only Content Security Policy with a script nonce" do
     get root_url
     csp = response.headers["Content-Security-Policy"]
@@ -94,6 +101,9 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
       assert_includes csp, directive
     end
     assert_no_match(/unsafe-inline|unsafe-eval/, csp)
+    assert_no_match(/googleapis|gstatic/, csp)
+    assert_match(/style-src 'self' 'nonce-[^']+'(;|$)/, csp)
+    assert_match(/font-src 'self'(;|$)/, csp)
 
     nonce = csp[/script-src 'self' 'nonce-([^']+)'/, 1]
     assert nonce, "script-src has no nonce: #{csp}"
