@@ -46,6 +46,13 @@ class Household::SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.headers["Content-Security-Policy"], "form-action 'self' https://accounts.google.com"
   end
 
+  test "the household keeps Google Fonts in its policy" do
+    get household_login_path
+    csp = response.headers["Content-Security-Policy"]
+    assert_match(%r{style-src 'self' https://fonts.googleapis.com 'nonce-}, csp)
+    assert_includes csp, "font-src 'self' https://fonts.gstatic.com"
+  end
+
   test "household pages allow member colours and blob previews, scripts stay nonce-only" do
     get "/auth/google_oauth2/callback"
     get household_root_path
