@@ -1,2 +1,2 @@
 web: bundle exec puma -C config/puma.rb
-release: bin/rails db:migrate
+release: DB_STATEMENT_TIMEOUT=0 bin/rails db:migrate

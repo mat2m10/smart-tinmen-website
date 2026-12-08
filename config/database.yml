@@ -83,3 +83,10 @@ production:
   database: smart_tinmen_website_production
   username: smart_tinmen_website
   password: <%= ENV["SMART_TINMEN_WEBSITE_DATABASE_PASSWORD"] %>
+  # A hung or slow database must not stall the home page: any one SQL
+  # statement is cancelled after 5 seconds (our queries take milliseconds).
+  # The release phase (Procfile) sets DB_STATEMENT_TIMEOUT=0 so a long
+  # migration is never cut off halfway. Heroku's DATABASE_URL is merged on
+  # top of this block and keeps these variables.
+  variables:
+    statement_timeout: <%= ENV.fetch("DB_STATEMENT_TIMEOUT", "5s") %>
