@@ -69,4 +69,36 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "meta[property='og:image:width'][content='1200']"
     assert_select "meta[name='twitter:card'][content='summary_large_image']"
   end
+
+  test "the public pages set no cookie and render no CSRF token" do
+    forgery = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true # as in production
+    get root_url
+    assert_response :success
+    assert_nil response.headers["Set-Cookie"]
+    assert_select "meta[name='csrf-token']", 0
+
+    get sitemap_url
+    assert_response :success
+    assert_nil response.headers["Set-Cookie"]
+  ensure
+    ActionController::Base.allow_forgery_protection = forgery
+  end
+
+  test "the home page sends a self-only Content Security Policy with a script nonce" do
+    get root_url
+    csp = response.headers["Content-Security-Policy"]
+    assert csp, "no Content-Security-Policy header"
+    [ "default-src 'self'", "img-src 'self' data:", "connect-src 'self'", "object-src 'none'",
+      "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'" ].each do |directive|
+      assert_includes csp, directive
+    end
+    assert_no_match(/unsafe-inline|unsafe-eval/, csp)
+
+    nonce = csp[/script-src 'self' 'nonce-([^']+)'/, 1]
+    assert nonce, "script-src has no nonce: #{csp}"
+    assert_select "meta[name='csp-nonce'][content=?]", nonce
+    assert_select "script[type='importmap'][nonce=?]", nonce
+    assert_select "script[type='module'][nonce=?]", nonce
+  end
 end

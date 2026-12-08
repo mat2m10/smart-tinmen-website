@@ -3,6 +3,10 @@
 class Household::InvitesController < Household::BaseController
   skip_before_action :require_household_user, only: :show
 
+  # "Sign in with Google" posts to OmniAuth, which redirects to Google: form-action
+  # also covers that redirect.
+  content_security_policy { |policy| policy.form_action :self, "https://accounts.google.com" }
+
   def show
     @home = Home.from_invite(params[:token])
     return redirect_to(household_login_path, alert: "That invite link has expired. Ask for a new one.") unless @home
