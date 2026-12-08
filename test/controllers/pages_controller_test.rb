@@ -15,7 +15,31 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".st-project h3", text: "Pangolin detection from the air"
     assert_select ".st-person h3", text: "Harold Loop"
     assert_select ".st-person h3", text: "Matthieu de Hemptinne"
-    assert_select "a[href='mailto:info@smarttinmen.com']"
+    assert_select "a[href^='mailto:info@smarttinmen.com?']"
+  end
+
+  test "home makes no third-party requests" do
+    get root_url
+    head = response.body[/<head>.*<\/head>/m]
+    assert_no_match %r{fonts\.(googleapis|gstatic)\.com}, response.body
+    assert_no_match %r{<(link|script)[^>]+(href|src)="https?://}i, head
+    assert_select "link[rel='preload'][as='font'][crossorigin]", 2
+  end
+
+  test "contact mail link is prefilled and the copy result is announced" do
+    get root_url
+    link = css_select("#contact a.st-addr").first
+    assert_includes link["href"], "subject=Project%20enquiry"
+    assert_includes link["href"], "body=What%20we%20want%20to%20build%3A%0A%0A"
+    assert_select "#contact [data-clipboard-target='status'][role='status']"
+  end
+
+  test "keyboard and screen-reader helpers are present" do
+    get root_url
+    assert_select "a.st-skip[href='#main']", text: "Skip to content"
+    assert_select "main#main"
+    assert_select ".st-brand img[alt='']"
+    assert_select "#field-lab .st-sec-head p", text: /or use Sow 5 weeds/
   end
 
   test "field lab renders its canvases, controls, counters and honest caption" do

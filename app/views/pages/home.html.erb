@@ -2,11 +2,11 @@
     FILE: app/views/pages/home.html.erb
     PURPOSE: Main entry point — renders all partials in order.
     Styles live in: app/assets/stylesheets/home.css
-    Fonts are loaded in: app/views/layouts/application.html.erb
+    Fonts are self-hosted: app/assets/fonts, app/assets/stylesheets/fonts.css.erb
     ============================================================ %>
 
 <%= render 'pages/header' %>
-<main>
+<main id="main">
   <%= render 'pages/hero' %>
   <%= render 'pages/work' %>
   <%= render 'pages/field_lab' %>

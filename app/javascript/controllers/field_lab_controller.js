@@ -126,11 +126,23 @@ export default class extends Controller {
   step() {
     if (!this.paused) { this.paused = true; this.syncToggle(); this.syncLoop() }
     const from = this.mode()
+    const removed = this.removed
     for (let t = 0; t < 3; t += DT) {
       this.update(DT)
       if (this.mode() !== from) break
     }
     this.render()
+    this.say(this.stepMessage(removed))
+  }
+
+  // What a Step did, for the live region (the canvas and caption are not announced).
+  stepMessage(removedBefore) {
+    const r = this.robot
+    if (r.mode === "detect") return "Step: weed detected, robot stopped."
+    if (r.mode === "treat") return "Step: removing the weed."
+    if (this.removed > removedBefore) return `Step: weed removed, ${this.removed} removed so far.`
+    const covered = Math.round(this.coveredCount / (NX * NY) * 100)
+    return `Step: ${r.turn ? "turning" : "driving"}, ${covered}% of the field covered.`
   }
 
   reset() {
@@ -501,7 +513,7 @@ export default class extends Controller {
     ;[ [ m, m, 1, 1 ], [ cw - m, m, -1, 1 ], [ m, ch - m, 1, -1 ], [ cw - m, ch - m, -1, -1 ] ].forEach(([ x, y, dx, dy ]) => {
       ctx.beginPath(); ctx.moveTo(x, y + dy * len); ctx.lineTo(x, y); ctx.lineTo(x + dx * len, y); ctx.stroke()
     })
-    ctx.font = `500 10px ${c.mono}`
+    ctx.font = `500 12px ${c.mono}`
     ctx.fillStyle = c.muted
     ctx.textBaseline = "top"
     ctx.fillText("SIMULATED", m + 8, m + 6)
@@ -622,23 +634,23 @@ export default class extends Controller {
     ctx.setLineDash([])
     if (label) {
       const text = `${kind} ${score.toFixed(2)}`
-      ctx.font = `500 10px ${c.mono}`
+      ctx.font = `500 12px ${c.mono}`
       ctx.textBaseline = "middle"
       const tw = ctx.measureText(text).width
       const bx = sx - h
-      const by = sy - h - 14 < 0 ? sy + h : sy - h - 14
+      const by = sy - h - 16 < 0 ? sy + h : sy - h - 16
       if (weed) {
         ctx.fillStyle = c.ink
-        ctx.fillRect(bx - 0.75, by, tw + 8, 14)
+        ctx.fillRect(bx - 0.75, by, tw + 8, 16)
         ctx.fillStyle = c.paper
       } else {
         ctx.fillStyle = c.surface
         ctx.globalAlpha = 0.85
-        ctx.fillRect(bx - 0.6, by, tw + 8, 14)
+        ctx.fillRect(bx - 0.6, by, tw + 8, 16)
         ctx.globalAlpha = 1
         ctx.fillStyle = c.teal
       }
-      ctx.fillText(text, bx + 3.5, by + 7.5)
+      ctx.fillText(text, bx + 3.5, by + 8.5)
     }
     ctx.restore()
   }
