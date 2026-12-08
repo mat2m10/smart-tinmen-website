@@ -20,7 +20,11 @@ const TRIGGER = CAM_FAR - 5                         // stop once a weed is this 
 const CAM_PAD = 2.5                                 // camera image shows a little past the footprint
 const CAM_W = 2 * (CAM_HALF + CAM_PAD), CAM_H = CAM_FAR - CAM_NEAR + 2 * CAM_PAD
 const DETECT_TIME = 0.45, TREAT_TIME = 0.4
-const MAX_WEEDS = 45, GROW_EVERY = 1.6
+// New weeds sprout more slowly the more there are. The robot meets each weed
+// about once per pass (~1 min), so it keeps ahead and the field settles at a
+// handful of weeds (simulated: 10 at start, ~6 after a minute). Visitors can still sow up to MAX_WEEDS by hand.
+const MAX_WEEDS = 45, GROW_BASE = 2.5, GROW_SOFT = 3
+const growEvery = (n) => GROW_BASE * (1 + n / GROW_SOFT)
 const CELL = 4
 const NX = Math.round((FIELD_X1 - FIELD_X0) / CELL)
 const NY = Math.round((FIELD_Y1 - FIELD_Y0) / CELL)
@@ -219,19 +223,23 @@ export default class extends Controller {
     return false
   }
 
-  // Sow where the visitor clicked, nudged into the nearest row band and off any crop.
+  // Sow where the visitor clicked, nudged into the nearest row band and to the
+  // closest spot that keeps the same gap to crops and weeds as spawned weeds.
   plantWeed(px, py) {
     if (this.weeds.length >= MAX_WEEDS) { this.say("The field is full of weeds already."); return }
-    let x = clamp(px, FIELD_X0 + 2, FIELD_X1 - 2)
+    const x0 = clamp(px, FIELD_X0 + 2, FIELD_X1 - 2)
     const row = ROWS.reduce((a, b) => (Math.abs(b - py) < Math.abs(a - py) ? b : a))
-    const y = clamp(py, row - BAND, row + BAND)
-    const crop = this.crops.find((c) => Math.hypot(c.x - x, c.y - y) < 5.5)
-    if (crop) {
-      const dy = Math.min(Math.abs(y - crop.y), 5.4)
-      const dx = Math.sqrt(5.5 * 5.5 - dy * dy) + 0.1
-      x = x >= crop.x ? crop.x + dx : crop.x - dx
+    const y0 = clamp(py, row - BAND, row + BAND)
+    for (let rad = 0; rad <= 8; rad += 0.5) {
+      const n = rad === 0 ? 1 : Math.ceil(rad * 4)
+      for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2
+        const x = x0 + Math.cos(a) * rad, y = y0 + Math.sin(a) * rad
+        if (x < FIELD_X0 + 2 || x > FIELD_X1 - 2 || Math.abs(y - row) > BAND) continue
+        if (this.freeSpot(x, y)) { this.addWeed(x, y); return }
+      }
     }
-    this.addWeed(x, y)
+    this.say("No room for a weed there.")
   }
 
   pose() {
@@ -278,7 +286,7 @@ export default class extends Controller {
   update(dt, grow = true) {
     if (grow) {
       this.growTimer += dt
-      if (this.growTimer >= GROW_EVERY) { this.growTimer = 0; this.spawnWeed() }
+      if (this.growTimer >= growEvery(this.weeds.length)) { this.growTimer = 0; this.spawnWeed() }
     }
     this.weeds.forEach((w) => { w.age += dt })
 
