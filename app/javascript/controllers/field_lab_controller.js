@@ -81,7 +81,8 @@ export default class extends Controller {
     this.onScheme = () => { this.readColors(); this.render() }
     this.scheme.addEventListener("change", this.onScheme)
 
-    if (document.fonts) document.fonts.ready.then(() => this.render())
+    if (document.fonts) document.fonts.ready.then(() => { if (this.element.isConnected) this.render() })
+    this.element.dataset.fieldLabReady = ""
   }
 
   disconnect() {
@@ -90,6 +91,7 @@ export default class extends Controller {
     this.observer?.disconnect()
     document.removeEventListener("visibilitychange", this.onVisibility)
     this.scheme?.removeEventListener("change", this.onScheme)
+    delete this.element.dataset.fieldLabReady
   }
 
   // ── Actions ──────────────────────────────────────────────

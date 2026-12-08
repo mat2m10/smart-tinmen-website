@@ -3,6 +3,7 @@ require "application_system_test_case"
 class FieldLabTest < ApplicationSystemTestCase
   test "field lab runs in the browser and responds to its controls" do
     visit root_url
+    assert_selector "#field-lab [data-field-lab-ready]"
     within "#field-lab" do
       assert_text "An illustration"
       assert_selector "canvas[role='img']", count: 2
