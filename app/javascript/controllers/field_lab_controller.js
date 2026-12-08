@@ -106,6 +106,7 @@ export default class extends Controller {
     const y = (event.clientY - rect.top) / rect.height * H
     this.plantWeed(x, y)
     this.render()
+    this.dispatch("sown") // counted once per page load (count_controller.js)
   }
 
   sowFive() {
@@ -113,6 +114,7 @@ export default class extends Controller {
     for (let i = 0; i < 5; i++) if (this.spawnWeed()) n++
     this.say(n === 5 ? "Sowed 5 weeds." : `Sowed ${n} weeds: the field is full.`)
     this.render()
+    this.dispatch("sown")
   }
 
   toggle() {
