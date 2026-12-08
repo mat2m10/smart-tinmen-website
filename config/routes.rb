@@ -2,6 +2,8 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
   root "pages#home"
   get "sitemap.xml" => "pages#sitemap", format: false, defaults: { format: "xml" }, as: :sitemap
+  # Cookie-free aggregate counter (ST-16): POST {"key": "..."}, answers 204.
+  post "count" => "counts#create", as: :count
 
   # Household app: private, not linked from the public site.
   get "household/login" => "household/sessions#new", as: :household_login
