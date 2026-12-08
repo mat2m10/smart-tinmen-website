@@ -35,6 +35,12 @@ class PageViewCountTest < ActionDispatch::IntegrationTest
     assert_equal %w[linkedin_referral page_view], DailyCount.pluck(:key).sort
   end
 
+  test "the privacy page is not counted" do
+    get privacy_url, headers: { "User-Agent" => BROWSER, "Referer" => "https://www.linkedin.com/feed/" }
+    assert_response :success
+    assert_equal 0, DailyCount.count
+  end
+
   test "the sitemap is not counted" do
     get sitemap_url, headers: { "User-Agent" => BROWSER }
     assert_equal 0, DailyCount.count

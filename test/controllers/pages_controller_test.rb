@@ -82,6 +82,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
       "Your rights", "Changes" ].each { |heading| assert_select "main h2", heading }
     assert_select "main p", text: /KVK 98039644, btw NL005305612B46/
     assert_select "main li", text: /Server logs.*IP address/
+    assert_select "main li", text: /visit counter that cannot identify you.*do not store your IP address/
+    assert_select "main", text: /Smart-Tinmen/, count: 0
     assert_select "nav.st-nav a[href='/#contact']", text: "Contact"
   end
 
