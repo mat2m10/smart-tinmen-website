@@ -7,3 +7,8 @@ db/schema.rb linguist-generated
 vendor/* linguist-vendored
 config/credentials/*.yml.enc diff=rails_credentials
 config/credentials.yml.enc diff=rails_credentials
+
+# Shebang scripts must keep LF in the working tree, even on Windows with
+# core.autocrlf=true, so bin/rails etc. run under WSL from a Windows checkout.
+bin/* text eol=lf
+*.sh text eol=lf
