@@ -175,6 +175,7 @@ p { margin: 0; }
 .st-footer .st-wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .st-footer img { width: 24px; height: 24px; vertical-align: middle; margin-right: 8px; }
 .st-legal { margin: 0; }
+.st-footer-links { margin: 0; display: flex; gap: 20px; }
 .st-legal span { white-space: nowrap; }
 
 /* ── Privacy page: one readable column ── */
