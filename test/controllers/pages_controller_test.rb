@@ -18,6 +18,15 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href^='mailto:info@smarttinmen.com?']"
   end
 
+  test "home copy keeps the decided promises and drops unreproduced figures" do
+    get root_url
+    assert_select "#contact small", text: /reply within one working day and suggest a short call/
+    assert_select ".st-where", text: "Lilongwe Wildlife Trust · Malawi"
+    assert_no_match(/Lilongwe Wildlife Centre|1–2 business days|0\.2°/, response.body)
+    assert_select "#field-lab .st-lab-stats dt", text: "Area covered this pass"
+    assert_select ".st-figure-line a[href='https://github.com/mat2m10/generate_aruco'] .st-sr", text: /on GitHub/
+  end
+
   test "home makes no third-party requests" do
     get root_url
     head = response.body[/<head>.*<\/head>/m]
