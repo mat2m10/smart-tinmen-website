@@ -2,11 +2,12 @@
     FILE: app/views/pages/home.html.erb
     PURPOSE: Main entry point — renders all partials in order.
     Styles live in: app/assets/stylesheets/home.css
+    Clicks on a few buttons are counted (no cookie): count_controller.js.
     Fonts are self-hosted: app/assets/fonts, app/assets/stylesheets/fonts.css.erb
     ============================================================ %>
 
 <%= render 'pages/header' %>
-<main id="main">
+<main id="main" data-controller="count" data-action="field-lab:sown->count#fieldLabSow">
   <%= render 'pages/hero' %>
   <%= render 'pages/work' %>
   <%= render 'pages/field_lab' %>

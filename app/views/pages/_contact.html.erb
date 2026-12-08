@@ -17,7 +17,7 @@
     </div>
     <div class="st-plate st-mailbox" data-controller="clipboard"><i class="st-rv"></i>
       <div class="st-eyebrow">Email</div>
-      <%= mail_to "info@smarttinmen.com", class: "st-addr", data: { clipboard_target: "source" },
+      <%= mail_to "info@smarttinmen.com", class: "st-addr", data: { clipboard_target: "source", action: "count#hit", count_key_param: "mail_link_click" },
             subject: "Project enquiry",
             body: "What we want to build:
 
@@ -25,7 +25,7 @@ Constraints (budget, timeline, environment):
 
 What success looks like:
 " %>
-      <button type="button" data-action="clipboard#copy" data-clipboard-target="button">Copy address</button>
+      <button type="button" data-action="clipboard#copy count#hit" data-count-key-param="copy_address_click" data-clipboard-target="button">Copy address</button>
       <span class="st-sr" role="status" data-clipboard-target="status"></span>
       <small>We reply within one working day and suggest a short call. After the call you get a scoped plan and an estimate.</small>
     </div>
