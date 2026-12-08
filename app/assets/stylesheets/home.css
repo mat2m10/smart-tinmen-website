@@ -109,6 +109,28 @@ p { margin: 0; }
 .st-project p { color: var(--muted); font-size: 15px; }
 .st-figure-line { margin-top: auto; padding-top: 12px; border-top: 1.5px dashed var(--line); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; font: 500 13px var(--mono); }
 
+/* ── Field Lab (canvas drawn by field_lab_controller.js) ── */
+.st-lab { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.st-lab-main, .st-lab-side { display: grid; gap: 16px; }
+.st-lab-field { padding: 22px; }
+.st-lab canvas { display: block; width: 100%; height: auto; border-radius: 8px; }
+.st-lab-field canvas { aspect-ratio: 180 / 110; cursor: crosshair; touch-action: manipulation; }
+.st-lab-cam { margin: 0; padding: 18px 18px 12px; }
+.st-lab-cam canvas { aspect-ratio: 25 / 21; }
+.st-lab-cam figcaption { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; padding-inline: 8px; font: 500 11.5px/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+.st-lab-cam figcaption span + span { color: var(--teal); }
+.st-lab-stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.st-lab-stats div { padding: 12px 14px; border-right: 1.5px solid var(--line); }
+.st-lab-stats div:last-child { border-right: 0; }
+.st-lab-stats dt { font: 500 11px/1.35 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.st-lab-stats dd { margin: 4px 0 0; font: 800 24px/1.1 var(--display); font-stretch: 110%; font-variant-numeric: tabular-nums; }
+.st-lab-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.st-lab-controls button { font: 600 14px var(--body); padding: 10px 16px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.st-lab-controls button:first-child { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.st-lab-controls button:hover { border-color: var(--teal); }
+.st-lab-status { margin-left: 6px; font: 400 12.5px/1.4 var(--mono); color: var(--muted); }
+.st-lab-note { margin-top: 18px; max-width: 72ch; font-size: 13.5px; color: var(--muted); }
+
 /* ── Services ── */
 .st-svc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
 .st-svc h3 { font-size: 18px; font-weight: 750; font-stretch: 108%; margin-bottom: 8px; }
@@ -155,6 +177,8 @@ p { margin: 0; }
   .st-step:nth-child(2) { border-right: 0; }
   .st-step:nth-child(-n+2) { border-bottom: 1.5px solid var(--line); }
   .st-team-grid { grid-template-columns: minmax(0, 1fr); }
+  .st-lab { grid-template-columns: minmax(0, 1fr); }
+  .st-lab-side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 }
 @media (max-width: 600px) {
   .st-work-grid, .st-svc-grid, .st-steps { grid-template-columns: minmax(0, 1fr); }
@@ -162,4 +186,10 @@ p { margin: 0; }
   .st-step:last-child { border-bottom: 0; }
   .st-person { grid-template-columns: minmax(0, 1fr); }
   .st-nav { gap: 14px; }
+  .st-lab-side { grid-template-columns: minmax(0, 1fr); }
+  .st-lab-field { padding: 10px; }
+  .st-lab-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-lab-status { grid-column: 1 / -1; margin-left: 0; }
+  .st-lab-stats div { padding: 10px; }
+  .st-lab-stats dd { font-size: 20px; }
 }

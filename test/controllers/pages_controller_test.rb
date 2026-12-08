@@ -8,7 +8,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
 
   test "home shows every section, the real projects and both founders" do
     get root_url
-    %w[work services process team contact].each do |id|
+    %w[work field-lab services process team contact].each do |id|
       assert_select "section##{id}"
     end
     assert_select ".st-project", 6
@@ -16,6 +16,20 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".st-person h3", text: "Harold Loop"
     assert_select ".st-person h3", text: "Matthieu de Hemptinne"
     assert_select "a[href='mailto:info@smarttinmen.com']"
+  end
+
+  test "field lab renders its canvases, controls, counters and honest caption" do
+    get root_url
+    assert_select "nav.st-nav a[href='#field-lab']", text: "Field Lab"
+    assert_select "section#field-lab [data-controller='field-lab']" do
+      assert_select "canvas[role='img'][aria-label]", 2
+      assert_select "canvas[data-action='click->field-lab#sow']"
+      [ "Sow 5 weeds", "Pause", "Step", "Reset" ].each do |label|
+        assert_select "button[type='button']", text: label
+      end
+      assert_select "dd[data-field-lab-target='removed']", text: "0"
+    end
+    assert_select "section#field-lab .st-lab-note", text: /simulation.*not live footage.*not a real model/i
   end
 
   test "should get sitemap" do

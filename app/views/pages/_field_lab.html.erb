@@ -1,0 +1,53 @@
+<%# ============================================================
+    FILE: app/views/pages/_field_lab.html.erb
+    PURPOSE: Field Lab — an interactive simulation illustrating a weeding robot's
+    perception-and-control loop. Drawn on <canvas> by
+    app/javascript/controllers/field_lab_controller.js. Not live footage,
+    not a real model: every detection and confidence value is generated.
+    ============================================================ %>
+
+<section id="field-lab" class="st-block" aria-labelledby="field-lab-title">
+  <div class="st-wrap">
+    <div class="st-sec-head">
+      <h2 id="field-lab-title">Field Lab</h2>
+      <p>An illustration, in a simulation you can play with, of the perception-and-control loop behind weeding robots: the robot drives the rows, its camera labels what it sees, and it stops only to remove weeds. Click or tap the field to sow one.</p>
+    </div>
+
+    <div class="st-lab" data-controller="field-lab">
+      <div class="st-lab-main">
+        <div class="st-plate st-lab-field"><i class="st-rv"></i>
+          <canvas data-field-lab-target="field"
+                  data-action="click->field-lab#sow"
+                  role="img"
+                  aria-label="Top-down simulation of five crop rows. A small robot drives along each row in turn. When a weed enters its camera view it draws a box labelled weed, stops, removes the weed and drives on. Crops are labelled crop and never touched.">
+          </canvas>
+        </div>
+
+        <div class="st-lab-controls">
+          <button type="button" data-action="field-lab#sowFive">Sow 5 weeds</button>
+          <button type="button" data-action="field-lab#toggle" data-field-lab-target="toggle">Pause</button>
+          <button type="button" data-action="field-lab#step">Step</button>
+          <button type="button" data-action="field-lab#reset">Reset</button>
+          <p class="st-lab-status" data-field-lab-target="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="st-lab-side">
+        <figure class="st-plate st-lab-cam"><i class="st-rv"></i>
+          <canvas data-field-lab-target="camera"
+                  role="img"
+                  aria-label="The robot's camera view, with a box and a label around each plant it sees.">
+          </canvas>
+          <figcaption><span>Camera view</span><span data-field-lab-target="state">driving</span></figcaption>
+        </figure>
+
+        <dl class="st-lab-stats">
+          <div><dt>Weeds removed</dt><dd data-field-lab-target="removed">0</dd></div>
+          <div><dt>Area covered</dt><dd><span data-field-lab-target="covered">0</span>%</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <p class="st-lab-note">A simulation for illustration only. It is not live footage, not our real system and not a real model: the plants, detections and confidence values are generated in your browser.</p>
+  </div>
+</section>
