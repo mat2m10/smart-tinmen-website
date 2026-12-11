@@ -22,8 +22,15 @@ export default class extends Controller {
   send(key) {
     if (!KEYS.has(key)) return
     const body = new URLSearchParams({ key })
-    // sendBeacon survives leaving the page (the mail link); fetch keepalive is the fallback.
-    if (navigator.sendBeacon && navigator.sendBeacon("/count", body)) return
-    fetch("/count", { method: "POST", keepalive: true, credentials: "omit", body }).catch(() => {})
+    // fetch keepalive survives leaving the page (the mail link) and, with
+    // credentials "omit", sends no cookies at all. sendBeacon always sends the
+    // site's cookies, so it is only the fallback for browsers without fetch.
+    if (typeof fetch === "function") {
+      try {
+        fetch("/count", { method: "POST", keepalive: true, credentials: "omit", body }).catch(() => {})
+      } catch {}
+      return
+    }
+    try { navigator.sendBeacon?.("/count", body) } catch {}
   }
 }
