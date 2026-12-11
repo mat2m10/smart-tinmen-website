@@ -2,12 +2,13 @@
     FILE: app/views/pages/_footer.html.erb
     PURPOSE: Footer — copyright year (auto), legal details (KVK, btw-id,
     town only: never a street or postcode), Privacy link, LinkedIn and
-    GitHub links.
+    GitHub links. The " · " separators are drawn in CSS (home.css) at the
+    end of each item, so a wrapped line never starts with a dot.
     ============================================================ %>
 
 <footer class="st-footer">
   <div class="st-wrap">
-    <p class="st-legal"><%= image_tag "logo-64.png", alt: "" %><span>© <%= Time.current.year %> Smart Tinmen</span> <span>· KVK 98039644</span> <span>· btw NL005305612B46</span> <span>· Sint Kruis, Netherlands</span> <span>· <%= link_to "Privacy", privacy_path %></span></p>
+    <p class="st-legal"><%= image_tag "logo-64.png", alt: "" %><span>© <%= Time.current.year %> Smart Tinmen</span> <span>KVK 98039644</span> <span>btw NL005305612B46</span> <span>Sint Kruis, Netherlands</span> <span><%= link_to "Privacy", privacy_path, aria: { current: current_page?(privacy_path) ? "page" : nil } %></span></p>
     <p class="st-footer-links">
       <a href="https://www.linkedin.com/company/smart-tinmen">LinkedIn <span aria-hidden="true">↗</span></a>
       <a href="https://github.com/mat2m10">GitHub <span aria-hidden="true">↗</span></a>

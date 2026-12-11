@@ -176,6 +176,8 @@ p { margin: 0; }
 .st-footer img { width: 24px; height: 24px; vertical-align: middle; margin-right: 8px; }
 .st-legal { margin: 0; }
 .st-legal span { white-space: nowrap; }
+/* Separator after each item, not before the next: a wrapped line ends with the dot. Silent for screen readers where supported. */
+.st-legal span:not(:last-child)::after { content: " ·"; content: " ·" / ""; }
 .st-footer-links { margin: 0; display: flex; gap: 20px; }
 
 /* ── Privacy page: one readable column ── */

@@ -126,6 +126,12 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "main p", text: /KVK 98039644, btw NL005305612B46/
     assert_select "main li", text: /Server logs.*IP address/
     assert_select "main li", text: /visit counter that cannot identify you.*do not store your IP address/
+    assert_select "main li", text: /“Start a project” button, the email link and the “Copy address” button are used, and whether the Field Lab was played with/
+    assert_select "main li", text: /keyed-hash\) form of your IP address in memory.*never written to disk/
+    assert_select "main li", text: /blocks such requests from the page itself\./
+    assert_select "main li", text: /Server logs.*any other service\..*network error report.*We do not receive them\./
+    assert_select "main li", text: /Links to other sites\..*plain links/
+    assert_select ".st-eyebrow", text: "Last updated: 11 December 2026"
     assert_select "main", text: /Smart-Tinmen/, count: 0
     assert_select "nav.st-nav a[href='/#contact']", text: "Contact"
   end
@@ -134,10 +140,21 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     [ root_url, privacy_url ].each do |url|
       get url
       assert_select "footer.st-footer" do
-        assert_select ".st-legal", text: /© #{Time.current.year} Smart Tinmen · KVK 98039644 · btw NL005305612B46 · Sint Kruis, Netherlands · Privacy/
+        # The " · " separators come from CSS, so the markup holds the items only.
+        assert_select ".st-legal span", count: 5
+        assert_select ".st-legal", text: /© #{Time.current.year} Smart Tinmen\s+KVK 98039644\s+btw NL005305612B46\s+Sint Kruis, Netherlands\s+Privacy/
+        assert_select ".st-legal", text: /·/, count: 0
         assert_select "a[href='/privacy']", text: "Privacy"
       end
     end
+  end
+
+  test "the footer Privacy link is marked as the current page only on /privacy" do
+    get privacy_url
+    assert_select "footer a[href='/privacy'][aria-current='page']", count: 1
+    get root_url
+    assert_select "footer a[href='/privacy']", count: 1
+    assert_select "footer a[aria-current]", count: 0
   end
 
   test "link previews use the 1200x630 image" do
