@@ -104,9 +104,10 @@ export default class extends Controller {
     const rect = this.fieldTarget.getBoundingClientRect()
     const x = (event.clientX - rect.left) / rect.width * W
     const y = (event.clientY - rect.top) / rect.height * H
-    this.plantWeed(x, y)
+    const planted = this.plantWeed(x, y)
     this.render()
-    this.dispatch("sown") // counted once per page load (count_controller.js)
+    // Only a weed that was actually planted counts (once per page load, count_controller.js).
+    if (planted) this.dispatch("sown")
   }
 
   sowFive() {
@@ -114,7 +115,7 @@ export default class extends Controller {
     for (let i = 0; i < 5; i++) if (this.spawnWeed()) n++
     this.say(n === 5 ? "Sowed 5 weeds." : `Sowed ${n} weeds: the field is full.`)
     this.render()
-    this.dispatch("sown")
+    if (n > 0) this.dispatch("sown")
   }
 
   toggle() {
@@ -240,7 +241,7 @@ export default class extends Controller {
   // Sow where the visitor clicked, nudged into the nearest row band and to the
   // closest spot that keeps the same gap to crops and weeds as spawned weeds.
   plantWeed(px, py) {
-    if (this.weeds.length >= MAX_WEEDS) { this.say("The field is full of weeds already."); return }
+    if (this.weeds.length >= MAX_WEEDS) { this.say("The field is full of weeds already."); return false }
     const x0 = clamp(px, FIELD_X0 + 2, FIELD_X1 - 2)
     const row = ROWS.reduce((a, b) => (Math.abs(b - py) < Math.abs(a - py) ? b : a))
     const y0 = clamp(py, row - BAND, row + BAND)
@@ -250,10 +251,11 @@ export default class extends Controller {
         const a = i / n * Math.PI * 2
         const x = x0 + Math.cos(a) * rad, y = y0 + Math.sin(a) * rad
         if (x < FIELD_X0 + 2 || x > FIELD_X1 - 2 || Math.abs(y - row) > BAND) continue
-        if (this.freeSpot(x, y)) { this.addWeed(x, y); return }
+        if (this.freeSpot(x, y)) { this.addWeed(x, y); return true }
       }
     }
     this.say("No room for a weed there.")
+    return false
   }
 
   pose() {

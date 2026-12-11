@@ -7,7 +7,8 @@
     <meta name="theme-color" content="#0D1615" media="(prefers-color-scheme: dark)">
     <meta name="description" content="<%= content_for?(:description) ? yield(:description) : 'Small studio for sensing prototypes on farms, at sea and in the wild: drones, camera rigs and the AI behind them, from a first field test to a working pilot.' %>">
 
-    <link rel="canonical" href="<%= content_for?(:canonical) ? yield(:canonical) : 'https://smarttinmen.com/' %>">
+    <%# Canonical: this page's own path on the public host, never the query string; a page may override it. %>
+    <link rel="canonical" href="<%= content_for?(:canonical) ? yield(:canonical) : "https://smarttinmen.com#{request.path}" %>">
 
     <%# No csrf_meta_tags: the public pages have no forms and set no session cookie (PagesController). %>
     <%= csp_meta_tag %>

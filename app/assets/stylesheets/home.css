@@ -1,5 +1,4 @@
-/* ============================================================
-   FILE: app/assets/stylesheets/home.css
+/* =====================================================   FILE: app/assets/stylesheets/home.css
    PURPOSE: All styles for the Smart Tinmen homepage.
    Layout: a riveted "spec plate" system. Tin-tinted paper, plates for the
    things that matter (studio facts, projects, team, contact), plain flowing
@@ -175,10 +174,10 @@ p { margin: 0; }
 .st-footer .st-wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .st-footer img { width: 24px; height: 24px; vertical-align: middle; margin-right: 8px; }
 .st-legal { margin: 0; }
-.st-footer-links { margin: 0; display: flex; gap: 20px; }
 .st-legal span { white-space: nowrap; }
 /* Separator after each item, not before the next: a wrapped line ends with the dot. Silent for screen readers where supported. */
 .st-legal span:not(:last-child)::after { content: " ·"; content: " ·" / ""; }
+.st-footer-links { margin: 0; display: flex; gap: 20px; }
 
 /* ── Privacy page: one readable column ── */
 .st-legal-page { border-top: 0; padding-top: 32px; }
