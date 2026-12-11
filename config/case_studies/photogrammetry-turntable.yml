@@ -1,0 +1,50 @@
+# Case-study page /work/photogrammetry-turntable (ST-6). Plain text only.
+# Every sentence must stay inside its source: the public repos listed under
+# `repos` and claim ids C19-C21. No result number until one is verified.
+slug: photogrammetry-turntable
+published: false
+title: Automatic photogrammetry turntable
+kicker: Studio build · 3D capture
+summary: "A turntable that turns the object and fires the camera at each step, feeding a pipeline from photos to a 3D model, with a synthetic twin to check the result against."
+updated: 2026-12-11
+card: photogrammetry
+sections:
+  - id: problem
+    heading: The problem
+    paragraphs:
+      - "Photogrammetry needs many overlapping photos of an object from evenly spread viewpoints. Taken by hand, that is slow and uneven."
+      - "There is a second problem: without something to compare against, you cannot say how good a 3D reconstruction is."
+  - id: how
+    heading: How it works
+    steps:
+      - { title: Capture, text: "The turntable steps the object round and the camera fires at each step.", public: false }
+      # photogrammetry_template: preprocess.py
+      - { title: Clean the background, text: "Everything outside the object is blurred, so feature matching locks on the object, not the room.", public: true }
+      # photogrammetry_template: pipeline.py
+      - { title: Reconstruct, text: "COLMAP extracts and matches features and builds a sparse 3D point cloud.", public: true }
+      # no public code (C21)
+      - { title: Gaussian splat, text: "The photos are also turned into a Gaussian splat, a 3D model that can be viewed from any angle.", public: false }
+  - id: twin
+    heading: A digital twin of the rig
+    paragraphs:
+      # photogrammetry_table: README, turntable.py, render_turntable.py
+      - "A Blender model of the rig renders a test object from 36 viewpoints, one every 10 degrees, with a fixed camera 0.5 m away at 30 degrees elevation. The table carries 8 printed markers; the test object is a 60 mm cube with a 10 mm reference disc."
+      - "Next to every render it writes the exact camera pose, in COLMAP's own format. That gives a ground truth to score a reconstruction against."
+  - id: limits
+    heading: Limits, said plainly
+    paragraphs:
+      # C19-C21
+      - "The public code covers the synthetic twin and the sparse reconstruction. The physical rig, the camera trigger and the splatting are not public."
+      - "No scoring script exists yet, so the benchmark has not produced an accuracy number. We will publish one when it has."
+  - id: next
+    heading: What we would measure next
+    paragraphs:
+      - "Reconstruct the 36 renders, align them with the known geometry, and report the error on the 60 mm edge, the 10 mm disc and the camera poses."
+repos:
+  - { name: photogrammetry_table, url: "https://github.com/mat2m10/photogrammetry_table", does: "Blender twin of the turntable that renders a test object and exports exact camera poses.", lacks: "A script that scores a reconstruction against those poses." }
+  - { name: photogrammetry_template, url: "https://github.com/mat2m10/photogrammetry_template", does: "Background blur and sparse COLMAP reconstruction to a point cloud.", lacks: "Dense reconstruction, splatting and its example photos." }
+figures: []
+# Candidate image, once rendered from photogrammetry_table and checked:
+# - { asset: case_studies/pt-render.png, alt: "Rendered test cube on a round turntable with eight square black-and-white markers, seen from above at an angle.", width: 1280, height: 720 }
+images: []
+cta: { heading: "Need a capture rig for your parts?", text: "Tell us what you want to scan and how precise it has to be." }

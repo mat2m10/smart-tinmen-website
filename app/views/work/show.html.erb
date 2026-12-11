@@ -1,0 +1,91 @@
+<%# ============================================================
+    FILE: app/views/work/show.html.erb
+    PURPOSE: Case-study page /work/<slug> (ST-6). Minimal, semantic markup:
+    one h1, a section with an h2 per content block. Styling is a follow-up
+    (frontend). Content is plain text from config/case_studies/<slug>.yml,
+    escaped here; no inline scripts or styles (the CSP stays self-only).
+    ============================================================ %>
+<% study = @case_study %>
+<% content_for :title, "#{study.title} · Smart Tinmen" %>
+<% content_for :description, study.summary %>
+<% content_for :canonical, "https://smarttinmen.com#{work_path(study)}" %>
+
+<%= render "pages/header" %>
+<main id="main">
+  <article class="st-block st-legal-page st-case-study" aria-labelledby="case-study-title">
+    <div class="st-wrap">
+      <header>
+        <p class="st-eyebrow"><%= study.kicker %></p>
+        <h1 id="case-study-title" class="st-h2"><%= study.title %></h1>
+        <p class="st-lede"><%= study.summary %></p>
+        <p class="st-updated">Updated <time datetime="<%= study.updated.iso8601 %>"><%= study.updated.strftime("%-d %B %Y") %></time></p>
+      </header>
+
+      <% if study.images.any? %>
+        <% study.images.each do |image| %>
+          <figure class="st-case-image">
+            <%= image_tag image.asset, alt: image.alt, width: image.width, height: image.height, loading: "lazy" %>
+          </figure>
+        <% end %>
+      <% end %>
+
+      <% if study.figures.any? %>
+        <section aria-labelledby="figures">
+          <h2 id="figures">In numbers</h2>
+          <dl class="st-case-figures">
+            <% study.figures.each do |figure| %>
+              <div>
+                <dt><%= figure.label %></dt>
+                <dd><%= figure.value %></dd>
+              </div>
+            <% end %>
+          </dl>
+        </section>
+      <% end %>
+
+      <% study.sections.each do |section| %>
+        <section id="<%= section.id %>" aria-labelledby="<%= section.id %>-heading">
+          <h2 id="<%= section.id %>-heading"><%= section.heading %></h2>
+          <% section.paragraphs.each do |paragraph| %>
+            <p><%= paragraph %></p>
+          <% end %>
+          <% if section.steps.any? %>
+            <ol class="st-case-steps">
+              <% section.steps.each do |step| %>
+                <li>
+                  <h3><%= step.title %></h3>
+                  <p><%= step.text %></p>
+                  <% unless step.public? %>
+                    <p class="st-case-private">Not in the public code.</p>
+                  <% end %>
+                </li>
+              <% end %>
+            </ol>
+          <% end %>
+        </section>
+      <% end %>
+
+      <% if study.repos.any? %>
+        <section id="open-source" aria-labelledby="open-source-heading">
+          <h2 id="open-source-heading">What is open source</h2>
+          <ul class="st-case-repos">
+            <% study.repos.each do |repo| %>
+              <li>
+                <h3><a href="<%= repo.url %>"><%= repo.name %><span class="st-sr"> on GitHub</span></a></h3>
+                <p><%= repo.does %></p>
+                <p>Not included: <%= repo.lacks %></p>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+
+      <section id="contact" aria-labelledby="contact-heading">
+        <h2 id="contact-heading"><%= study.cta.heading %></h2>
+        <p><%= study.cta.text %></p>
+        <p><a href="<%= root_path %>#contact">Start a project</a> · <a href="<%= root_path %>#work">Back to all work</a></p>
+      </section>
+    </div>
+  </article>
+</main>
+<%= render "pages/footer" %>

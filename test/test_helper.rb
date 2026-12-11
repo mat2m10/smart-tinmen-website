@@ -1,6 +1,7 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+require_relative "support/case_study_helper"
 
 # Compile the assets once, in this process, before parallelize forks the
 # workers. They inherit the compiled assets and the precompiled list in

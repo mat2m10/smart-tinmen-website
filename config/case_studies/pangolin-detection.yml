@@ -1,0 +1,45 @@
+# Case-study page /work/pangolin-detection (ST-6). Plain text only.
+# Every sentence must stay inside its source: the public repos listed under
+# `repos` and claim ids C26-C33. No accuracy figure.
+slug: pangolin-detection
+published: false
+title: Pangolin detection from the air
+kicker: Lilongwe Wildlife Trust · Malawi
+summary: "Computer vision to find pangolins in drone and camera-trap footage, with synthetic Blender scenes as extra training data."
+updated: 2026-12-11
+card: pangolin
+sections:
+  - id: problem
+    heading: The problem
+    paragraphs:
+      # C26
+      - "Pangolins are among the most threatened mammals in the world. Lilongwe Wildlife Trust in Malawi needed more reliable field data on where they are, from drone flights and from camera traps."
+      # pangolin: README
+      - "A detector needs many labelled pictures of pangolins, and there are few. So part of the training data was made in Blender."
+  - id: how
+    heading: How it works
+    steps:
+      - { title: Fly, text: "Drones fly automatic flight plans over the area and record footage.", public: false }
+      # pangolin: README
+      - { title: Generate scenes, text: "A Blender pipeline builds a 3D pangolin, places two to six of them in random poses in a forest, renders the scene from above and writes the bounding boxes.", public: true }
+      # pangolin_detector: README
+      - { title: Pre-filter, text: "Frames from camera-trap clips go through MegaDetector, which keeps the frames where it sees an animal.", public: true }
+      # pangolin_detector: README
+      - { title: Review, text: "A small local review app lets a person mark each frame: pangolin present, absent or unsure, and how good the frame is.", public: true }
+      # pangolin_detector: README
+      - { title: Train and evaluate, text: "Cleaned labels become a YOLO dataset; scripts train, evaluate and run the detector.", public: true }
+      # C31: framework not named
+      - { title: Field app, text: "An app for the Trust's team to use the detector in the field.", public: false }
+  - id: limits
+    heading: Limits, said plainly
+    paragraphs:
+      - "The drone side, the field app and the trained model are not public. The public code is a toolkit: it builds the data and trains a detector, but ships no weights."
+      - "The synthetic scenes are a proof of concept: 20 sample images with temperate trees, not a match for Malawi's habitat. We publish no accuracy number."
+repos:
+  - { name: pangolin_detector, url: "https://github.com/mat2m10/pangolin_detector", does: "Camera-trap tooling: frame extraction, MegaDetector pre-filter, a review app, label cleaning and YOLO training scripts.", lacks: "Trained weights and the drone pipeline." }
+  - { name: pangolin, url: "https://github.com/mat2m10/pangolin", does: "Procedural Blender pangolin and a generator for labelled aerial forest scenes.", lacks: "A command-line entry point, and the tree models it needs." }
+figures: []
+# Candidate image, once its licence is clear:
+# - { asset: case_studies/pangolin-synthetic.png, alt: "Synthetic top-down render of a forest floor with tree crowns and a small pangolin in a clearing.", width: 1920, height: 1080 }
+images: []
+cta: { heading: "Wildlife or field footage to sort through?", text: "Tell us what you are looking for in your images and how much footage you have." }
