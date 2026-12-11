@@ -6,13 +6,14 @@ monitoring. Live at [smarttinmen.com](https://smarttinmen.com).
 
 It is a small Rails app with a single page: `PagesController#home` renders
 `app/views/pages/home.html.erb`, which is assembled from one partial per
-section. There are no models.
+section. The public site has one model, `DailyCount` (the cookie-free
+counter, see [Counter](#counter)).
 
 ## Stack
 
 - Ruby 3.3.14 (`.ruby-version`), Rails 8.1
 - Sprockets + importmap-rails (no Node build step), Turbo, Stimulus
-- PostgreSQL (`pg` gem; required by the Rails config even though the site has no models)
+- PostgreSQL (`pg` gem)
 - Puma
 - Hosted on Heroku (app `smart-tinmen-website`, stack heroku-24)
 
@@ -59,6 +60,38 @@ bin/importmap audit                          # JS dependency vulnerabilities
 - Styles: `app/assets/stylesheets/home.css`.
 - Title, description and link-preview tags: `app/views/layouts/application.html.erb`.
 - Sitemap: `app/views/pages/sitemap.xml.erb` (served at `/sitemap.xml`).
+
+## Counter
+
+The public site counts a few things per day, with no cookies and nothing
+about the visitor: only a date, a fixed key and a number are stored
+(table `daily_counts`, model `app/models/daily_count.rb`).
+
+- `page_view`, `linkedin_referral`: counted by the server on a human `GET /`
+  (crawlers, link previews, scripts, prefetches and `HEAD` are skipped).
+  A visit counts as from LinkedIn when the referrer is LinkedIn or the link
+  carries `?utm_source=linkedin` / `?ref=linkedin`.
+- `start_project_click`, `mail_link_click`, `copy_address_click`,
+  `field_lab_sow`: sent by the browser as `POST /count` with `{"key": "..."}`
+  (`CountsController`: same-origin only, rate-limited, answers 204).
+
+Read it with:
+
+```sh
+bin/rails counter:report            # last 30 days, one row per day plus a total
+bin/rails counter:report DAYS=7     # any window from 1 to 366 days
+heroku run -a smart-tinmen-website -- bin/rails counter:report DAYS=7   # production
+```
+
+In production every query has a 5 second `statement_timeout`
+(`DB_STATEMENT_TIMEOUT`, see `config/database.yml`); the report is well
+within it. For a long one-off (a data fix, a big console query) turn it off
+for that run only: `heroku run -a smart-tinmen-website -- env DB_STATEMENT_TIMEOUT=0 bin/rails ...`.
+The release phase already runs migrations with `DB_STATEMENT_TIMEOUT=0`.
+
+The counts are **indicative**, not exact: the Origin check stops other
+websites, not scripts, bot filtering is by user agent only, and our own
+visits are counted too.
 
 ## Logo and link-preview image
 
