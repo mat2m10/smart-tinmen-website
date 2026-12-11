@@ -177,6 +177,8 @@ p { margin: 0; }
 .st-legal { margin: 0; }
 .st-footer-links { margin: 0; display: flex; gap: 20px; }
 .st-legal span { white-space: nowrap; }
+/* Separator after each item, not before the next: a wrapped line ends with the dot. Silent for screen readers where supported. */
+.st-legal span:not(:last-child)::after { content: " ·"; content: " ·" / ""; }
 
 /* ── Privacy page: one readable column ── */
 .st-legal-page { border-top: 0; padding-top: 32px; }

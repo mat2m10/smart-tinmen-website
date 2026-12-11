@@ -13,7 +13,7 @@
 <main id="main">
   <article class="st-block st-legal-page">
     <div class="st-wrap">
-      <div class="st-eyebrow">Last updated: 8 December 2026</div>
+      <div class="st-eyebrow">Last updated: 11 December 2026</div>
       <h1 class="st-h2">Privacy</h1>
 
       <h2>Who we are</h2>
@@ -23,9 +23,10 @@
       <p>Almost nothing.</p>
       <ul>
         <li><strong>No cookies.</strong> The public pages set no cookies at all, not even a session cookie, so there is no cookie banner.</li>
-        <li><strong>No trackers or third parties.</strong> Fonts, scripts and images all come from smarttinmen.com itself; your browser does not contact Google, social networks or analytics services when you visit. Our Content Security Policy blocks such requests.</li>
-        <li><strong>A visit counter that cannot identify you.</strong> Per day (Dutch time) we count how many times the home page is viewed, how many of those views came from a LinkedIn link, and how many times a button such as the email link is used. We store only the date, a fixed name for what was counted, and a number. To tell a person from a search-engine robot and to see whether you came from LinkedIn, we look at what your browser sends with the request (browser type, previous page), but we do not store it. We do not store your IP address, browser details or any identifier, and we cannot link counts to a person.</li>
-        <li><strong>Server logs.</strong> Like any web server, our hosting platform (Heroku) logs technical details of each request, including the IP address and the page or address requested, to keep the site running and secure. We do not use them to track visitors.</li>
+        <li><strong>No trackers or third parties.</strong> Fonts, scripts and images all come from smarttinmen.com itself; your browser does not contact Google, social networks or analytics services when you visit. Our Content Security Policy blocks such requests from the page itself.</li>
+        <li><strong>A visit counter that cannot identify you.</strong> Per day (Dutch time) we count how many times the home page is viewed, how many of those views came from a LinkedIn link, how many times the “Start a project” button, the email link and the “Copy address” button are used, and whether the Field Lab was played with (once per visit). We store only the date, a fixed name for what was counted, and a number. To tell a person from a search-engine robot and to see whether you came from LinkedIn, we look at what your browser sends with the request (browser type, previous page), but we do not store it. We do not store your IP address, browser details or any identifier with the counts, and we cannot link counts to a person. To stop abuse, the server keeps a scrambled (keyed-hash) form of your IP address in memory for a short time when you click a counted button. It is never written to disk and is gone at the latest when the server restarts, which happens daily.</li>
+        <li><strong>Server logs.</strong> Like any web server, our hosting platform (Heroku) logs technical details of each request, including the IP address and the page or address requested, to keep the site running and secure. We do not use them to track visitors, and we do not send them to any other service. Heroku also asks some browsers (Chrome, Edge) to send it an occasional network error report, so it can detect outages. These reports go from your browser straight to Heroku, so Heroku sees the page address and your IP address. We do not receive them.</li>
+        <li><strong>Links to other sites.</strong> Links to LinkedIn, GitHub and other sites are plain links. Nothing is loaded from them until you click, and after that their own privacy policies apply.</li>
       </ul>
 
       <h2>When you email us</h2>
