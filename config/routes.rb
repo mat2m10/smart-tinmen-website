@@ -3,6 +3,8 @@ Rails.application.routes.draw do
   root "pages#home"
   get "privacy" => "pages#privacy", as: :privacy
   get "sitemap.xml" => "pages#sitemap", format: false, defaults: { format: "xml" }, as: :sitemap
+  # Case-study pages (ST-6): lowercase-kebab slugs only, no format.
+  get "work/:slug" => "work#show", as: :work, constraints: { slug: CaseStudy::SLUG }, format: false
   # Cookie-free aggregate counter (ST-16): POST {"key": "..."}, answers 204.
   post "count" => "counts#create", as: :count
 

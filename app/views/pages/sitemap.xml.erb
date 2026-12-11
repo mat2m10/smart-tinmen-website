@@ -10,4 +10,12 @@
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
+<% CaseStudy.published.each do |study| %>
+  <url>
+    <loc><%= work_url(study) %></loc>
+    <lastmod><%= study.updated.iso8601 %></lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+<% end %>
 </urlset>
