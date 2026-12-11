@@ -188,9 +188,51 @@ p { margin: 0; }
 .st-legal-page p + p { margin-top: 10px; }
 .st-legal-page ul { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 10px; }
 
+/* ── Case-study pages /work/<slug>: title + spec plate, then one readable column ── */
+.st-case { border-top: 0; padding-top: 24px; }
+.st-case .st-wrap { max-width: 980px; }
+.st-case-back { font: 500 13px/1.4 var(--mono); margin-bottom: 28px; }
+.st-case-back a { text-decoration: none; }
+.st-case-back a:hover { text-decoration: underline; }
+.st-case-head { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-bottom: 40px; border-bottom: 1.5px solid var(--line); }
+.st-case-head .st-h2 { margin-block: 12px 16px; }
+.st-case-spec { padding: 26px 26px 22px; }
+.st-case-spec dl { padding-top: 6px; grid-template-columns: minmax(0, 1fr) max-content; }
+.st-case-spec dd { white-space: nowrap; }
+.st-case-image { margin: 36px 0 0; }
+.st-case-image img { display: block; height: auto; border: 1.5px solid var(--line); border-radius: 14px; }
+.st-case-section { max-width: 68ch; margin-top: 44px; }
+.st-case-section > h2 { font-size: 22px; font-weight: 800; font-stretch: 110%; margin-bottom: 10px; }
+.st-case-section > p + p { margin-top: 12px; }
+.st-case-figures { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.st-case-figures div { padding: 12px 14px; border-right: 1.5px solid var(--line); }
+.st-case-figures div:last-child { border-right: 0; }
+.st-case-figures dt { font: 500 12px/1.35 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.st-case-figures dd { margin: 4px 0 0; font: 800 24px/1.1 var(--display); font-stretch: 110%; font-variant-numeric: tabular-nums; }
+/* Numbered steps in one riveted-looking strip, numbers drawn by a CSS counter. */
+.st-case-steps { margin: 16px 0 0; padding: 0; list-style: none; counter-reset: st-step; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.st-case-steps li { counter-increment: st-step; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 8px; padding: 18px 22px; border-bottom: 1.5px solid var(--line); }
+.st-case-steps li:last-child { border-bottom: 0; }
+.st-case-steps li::before { content: counter(st-step, decimal-leading-zero); content: counter(st-step, decimal-leading-zero) / ""; grid-row: 1 / span 3; font: 500 12.5px/1.9 var(--mono); color: var(--teal); }
+.st-case-steps h3 { font-size: 18px; font-weight: 750; font-stretch: 108%; line-height: 1.3; }
+.st-case-steps p { color: var(--muted); font-size: 15px; margin-top: 4px; }
+.st-case-steps .st-case-private { justify-self: start; margin-top: 10px; padding: 2px 9px; border: 1.5px dashed var(--muted); border-radius: 999px; font: 500 12px/1.6 var(--mono); }
+.st-case-repos { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 16px; }
+.st-case-repos li { padding: 24px 26px 22px; }
+.st-case-repos h3 { font: 500 16px/1.4 var(--mono); }
+.st-case-repos p { margin-top: 8px; font-size: 15px; }
+.st-case-repos .st-case-lacks { color: var(--muted); padding-top: 8px; border-top: 1.5px dashed var(--line); }
+.st-case-cta { margin-top: 56px; padding: 32px 32px 30px; }
+.st-case-cta h2 { font-size: clamp(1.4rem, 2.6vw, 1.8rem); font-weight: 800; font-stretch: 112%; line-height: 1.1; margin-bottom: 10px; }
+.st-case-cta > p:not(.st-cta-row) { color: var(--muted); max-width: 60ch; }
+.st-case-cta .st-cta-row { margin-top: 22px; }
+/* "Read the case study" on a home-page work card (only for published pages). */
+.st-case-link { font-weight: 600; font-size: 15px; }
+
 /* ── Responsive ── */
 @media (max-width: 900px) {
-  .st-hero .st-wrap, .st-sec-head, .st-contact { grid-template-columns: minmax(0, 1fr); }
+  .st-hero .st-wrap, .st-sec-head, .st-contact, .st-case-head { grid-template-columns: minmax(0, 1fr); }
+  .st-case-head { gap: 28px; }
   .st-work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .st-svc-grid, .st-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .st-step:nth-child(2) { border-right: 0; }
@@ -211,4 +253,6 @@ p { margin: 0; }
   .st-lab-status { grid-column: 1 / -1; margin-left: 0; }
   .st-lab-stats div { padding: 10px; }
   .st-lab-stats dd { font-size: 20px; }
+  .st-case-steps li { padding: 16px 16px; grid-template-columns: 34px minmax(0, 1fr); }
+  .st-case-repos li, .st-case-cta { padding: 24px 20px 22px; }
 }

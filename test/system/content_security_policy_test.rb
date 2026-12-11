@@ -32,6 +32,13 @@ class ContentSecurityPolicyTest < ApplicationSystemTestCase
     assert_no_csp_violations
   end
 
+  test "a case-study page renders without CSP violations" do
+    study = CaseStudy.all.first
+    visit work_url(study)
+    assert_selector "h1", text: study.title
+    assert_no_csp_violations
+  end
+
   test "the household app renders and runs its scripts without CSP violations" do
     visit household_login_url
     assert_button "Sign in with Google"

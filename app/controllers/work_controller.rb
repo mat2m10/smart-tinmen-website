@@ -2,6 +2,9 @@
 # (see CaseStudy). Like PagesController: no session, no cookie, the app-wide
 # self-only Content Security Policy. Content only changes on deploy, so pages
 # are publicly cacheable for an hour and their ETag changes with every deploy.
+# No Last-Modified: `updated` is the content date and does not change when a
+# deploy changes the layout or the asset digests, so a client revalidating
+# with If-Modified-Since alone could keep a stale page. The ETag covers both.
 class WorkController < ApplicationController
   include Sessionless
 
@@ -13,7 +16,7 @@ class WorkController < ApplicationController
     @case_study = study
     expires_in 1.hour, public: true
     fresh_when etag: [ study.digest, Rails.application.config.assets.version, Rails.application.config.x.deploy_tag ],
-               last_modified: study.updated.in_time_zone, public: true
+               public: true
   end
 
   private

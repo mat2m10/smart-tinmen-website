@@ -28,7 +28,7 @@ sections:
     heading: A digital twin of the rig
     paragraphs:
       # photogrammetry_table: README, turntable.py, render_turntable.py
-      - "A Blender model of the rig renders a test object from 36 viewpoints, one every 10 degrees, with a fixed camera 0.5 m away at 30 degrees elevation. The table carries 8 printed markers; the test object is a 60 mm cube with a 10 mm reference disc."
+      - "A Blender model of the rig renders a test object from 36 viewpoints, one every 10 degrees, with a fixed camera 0.5 m away at 30 degrees elevation. The table carries 8 printed markers; the test object is a 60 x 60 x 60 mm wooden box with a 10 mm reference disc."
       - "Next to every render it writes the exact camera pose, in COLMAP's own format. That gives a ground truth to score a reconstruction against."
   - id: limits
     heading: Limits, said plainly
@@ -45,6 +45,6 @@ repos:
   - { name: photogrammetry_template, url: "https://github.com/mat2m10/photogrammetry_template", does: "Background blur and sparse COLMAP reconstruction to a point cloud.", lacks: "Dense reconstruction, splatting and its example photos." }
 figures: []
 # Candidate image, once rendered from photogrammetry_table and checked:
-# - { asset: case_studies/pt-render.png, alt: "Rendered test cube on a round turntable with eight square black-and-white markers, seen from above at an angle.", width: 1280, height: 720 }
+# - { asset: case_studies/pt-render.png, alt: "Rendered wooden test box on a round turntable with eight square black-and-white markers, seen from above at an angle.", width: 1280, height: 720 }
 images: []
 cta: { heading: "Need a capture rig for your parts?", text: "Tell us what you want to scan and how precise it has to be." }
