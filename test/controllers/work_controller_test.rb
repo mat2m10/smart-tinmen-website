@@ -115,9 +115,13 @@ class WorkControllerTest < ActionDispatch::IntegrationTest
       assert etag
       assert_includes response.headers["Cache-Control"], "max-age=3600"
       assert_includes response.headers["Cache-Control"], "public"
-      assert response.headers["Last-Modified"]
+      # No Last-Modified: it would not change on a deploy (see WorkController).
+      assert_nil response.headers["Last-Modified"]
 
-      get work_url("test-rig"), headers: { "If-None-Match" => etag, "If-Modified-Since" => response.headers["Last-Modified"] }
+      get work_url("test-rig"), headers: { "If-Modified-Since" => 1.day.from_now.httpdate }
+      assert_response :success
+
+      get work_url("test-rig"), headers: { "If-None-Match" => etag }
       assert_response :not_modified
       # A 304 must not carry a new CSP nonce that would not match the cached page.
       assert_nil response.headers["Content-Security-Policy"]
@@ -152,6 +156,22 @@ class WorkControllerTest < ActionDispatch::IntegrationTest
       assert_includes response.body, "<lastmod>2026-12-11</lastmod>"
       assert_not_includes response.body, "draft-rig"
     end
+  end
+
+  test "a home-page card links to its page only when the page is published" do
+    with_case_studies(valid_case_study("test-rig"), valid_case_study("draft-rig", published: false, card: "pangolin")) do
+      get root_url
+      assert_response :success
+      assert_select "#work a[href='/work/test-rig']", count: 1, text: /Read the case study/
+      assert_select "#work a[href='/work/test-rig'] .st-sr", text: ": Test rig"
+      assert_select "#work a[href^='/work/']", count: 1
+      assert_not_includes response.body, "draft-rig"
+    end
+  end
+
+  test "the real home page links no case study while all are unpublished" do
+    get root_url
+    assert_select "a[href^='/work/']", 0
   end
 
   test "the real sitemap lists no case study while all are unpublished" do
