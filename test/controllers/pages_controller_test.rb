@@ -46,6 +46,15 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".st-hero .st-cta-row a", text: "See the work"
   end
 
+  test "canonical link is the page's own path on the public host, without the query string" do
+    get root_url(ref: "x")
+    assert_select "link[rel='canonical']", count: 1
+    assert_select "link[rel='canonical'][href='https://smarttinmen.com/']"
+    get privacy_url(ref: "x")
+    assert_select "link[rel='canonical']", count: 1
+    assert_select "link[rel='canonical'][href='https://smarttinmen.com/privacy']"
+  end
+
   test "privacy keeps its own title and canonical link" do
     get privacy_url
     assert_select "link[rel='canonical'][href='https://smarttinmen.com/privacy']"
