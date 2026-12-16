@@ -1,0 +1,5 @@
+# Audit all gems listed in the Gemfile.lock for known security problems by running bin/bundler-audit.
+# CI runs it with --update, so a new advisory fails the build until the gem is bumped.
+# Advisories that do not apply to this app can be listed below, each with a reason.
+
+ignore: []
