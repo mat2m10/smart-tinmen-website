@@ -126,12 +126,13 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "main p", text: /KVK 98039644, btw NL005305612B46/
     assert_select "main li", text: /Server logs.*IP address/
     assert_select "main li", text: /visit counter that cannot identify you.*do not store your IP address/
-    assert_select "main li", text: /“Start a project” button, the email link and the “Copy address” button are used, and whether the Field Lab was played with/
-    assert_select "main li", text: /keyed-hash\) form of your IP address in memory.*never written to disk/
+    assert_select "main li", text: /“Start a project” button, the email link and the “Copy address” button are used, and whether someone sowed a weed in the Field Lab \(counted at most once each time the page is loaded, so a reload counts again\)\./
+    assert_select "main li", text: /keyed-hash\) form of your IP address in memory for a short time whenever one of these clicks is counted, including sowing a weed in the Field Lab\..*never written to disk/
     assert_select "main li", text: /blocks such requests from the page itself\./
     assert_select "main li", text: /Server logs.*any other service\..*network error report.*We do not receive them\./
+    assert_select "main", text: /once per visit|counted button/, count: 0
     assert_select "main li", text: /Links to other sites\..*plain links/
-    assert_select ".st-eyebrow", text: "Last updated: 11 December 2026"
+    assert_select ".st-eyebrow", text: "Last updated: 16 December 2026"
     assert_select "main", text: /Smart-Tinmen/, count: 0
     assert_select "nav.st-nav a[href='/#contact']", text: "Contact"
   end
