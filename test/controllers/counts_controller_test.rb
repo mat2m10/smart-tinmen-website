@@ -79,4 +79,25 @@ class CountsControllerTest < ActionDispatch::IntegrationTest
     assert_includes keys, OpenSSL::HMAC.hexdigest("SHA256", derived, "127.0.0.1")
     assert_not_includes keys, OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "127.0.0.1")
   end
+
+  test "contradicting address headers get a 400, not a 500, and count nothing" do
+    [
+      { "Forwarded" => "for=1.2.3.4", "X-Forwarded-For" => "5.6.7.8" },
+      { "Forwarded" => "for=1.2.3.4", "Client-Ip" => "5.6.7.8" }
+    ].each do |headers|
+      count "field_lab_sow", **headers
+      assert_response :bad_request
+    end
+    assert_equal 0, DailyCount.count
+    assert_empty CountsController::RATE_LIMIT_STORE.instance_variable_get(:@data)
+  end
+
+  test "spoofing headers do not get around the rate limit" do
+    60.times { count "field_lab_sow" }
+    count "field_lab_sow", "Forwarded" => "for=1.2.3.4", "X-Forwarded-For" => "5.6.7.8"
+    assert_response :bad_request
+    count "field_lab_sow"
+    assert_response :too_many_requests
+    assert_equal 60, DailyCount.find_by(key: "field_lab_sow").count
+  end
 end
