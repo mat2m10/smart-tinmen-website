@@ -1,6 +1,7 @@
 require_relative "boot"
 
 require "rails/all"
+require_relative "../lib/middleware/reject_conflicting_client_ip"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -17,7 +18,7 @@ module SmartTinmenWebsite
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    config.autoload_lib(ignore: %w[assets middleware tasks])
 
     # Configuration for the application, engines, and railties goes here.
     #
@@ -26,6 +27,10 @@ module SmartTinmenWebsite
     #
     # The household lives in the Netherlands: "today" and due times follow Amsterdam.
     config.time_zone = "Amsterdam"
+
+    # Contradicting client address headers get a 400 instead of a 500 (ST-26).
+    # Must run after ActionDispatch::RemoteIp and before the request logger.
+    config.middleware.insert_before Rails::Rack::Logger, RejectConflictingClientIp
     # config.eager_load_paths << Rails.root.join("extras")
   end
 end
