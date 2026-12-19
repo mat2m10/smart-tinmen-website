@@ -172,7 +172,11 @@ body.hh {
 }
 .hh .hh-chore--assigned .hh-btn--tonal { background: color-mix(in srgb, var(--hh-person) 18%, var(--hh-surface)); color: color-mix(in srgb, var(--hh-person) 70%, black); }
 .hh .hh-group--personal h2 { color: color-mix(in srgb, var(--hh-person) 75%, black); }
-.hh .hh-group--personal > .hh-hint { margin-top: 0; }
+.hh .hh-rest > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: .9rem; font-weight: 500; color: var(--hh-muted); cursor: pointer; list-style: none; }
+.hh .hh-rest > summary::-webkit-details-marker { display: none; }
+.hh .hh-rest > summary::after { content: "expand_more"; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; }
+.hh .hh-rest[open] > summary::after { content: "expand_less"; }
+.hh .hh-rest > .hh-list { margin-top: 0; }
 .hh .hh-chore-main { flex: 1 1 260px; min-width: 0; }
 
 /* Swipe a row left for its actions, like in a mail app (swipe_controller.js). */

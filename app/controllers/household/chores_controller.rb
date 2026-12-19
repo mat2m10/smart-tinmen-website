@@ -12,9 +12,10 @@ class Household::ChoresController < Household::BaseController
     chores = Chore.visible_to(current_user).pending.includes(:assignee, :completions, :remarks).order(:due_on, :title)
     chores = chores.where(assignee: current_user) if @filter == "mine"
     chores = chores.where(assignee_id: nil) if @filter == "free"
-    # Your personal chores get their own section at the top, in the same order as the board.
+    # Your personal chores get their own section at the top, in the same order as
+    # the board. What is not for this week folds away, so today stays near the top.
     personal, shared = chores.reject(&:resting?).partition(&:personal)
-    @personal = personal.group_by(&:bucket).values_at(*BUCKETS.keys).compact.flatten
+    @personal, @personal_rest = personal.group_by(&:bucket).values_at(*BUCKETS.keys).compact.flatten.partition { |chore| chore.bucket.in?(%i[today week]) }
     @buckets = shared.group_by(&:bucket)
 
     # The balance compares shared work only; personal chores count for no one.

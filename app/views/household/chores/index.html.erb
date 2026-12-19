@@ -12,15 +12,20 @@
   <% end %>
 </nav>
 
-<% if @buckets.empty? && @personal.empty? %>
+<% if @buckets.empty? && @personal.empty? && @personal_rest.empty? %>
   <p class="hh-empty">Nothing here. Enjoy it.</p>
 <% end %>
 
-<% if @personal.any? %>
+<% if @personal.any? || @personal_rest.any? %>
   <section class="hh-group hh-group--personal" style="<%= person_style(current_user) %>">
-    <h2>Just for you <span class="hh-count"><%= @personal.size %></span></h2>
-    <p class="hh-hint">Only you see these.</p>
-    <ul class="hh-list"><%= render partial: "chore", collection: @personal %></ul>
+    <h2><span>Just for you<span class="hh-visually-hidden">, only you see these</span></span><% if @personal.any? %> <span class="hh-count"><%= @personal.size %></span><% end %></h2>
+    <% if @personal.any? %><ul class="hh-list"><%= render partial: "chore", collection: @personal %></ul><% end %>
+    <% if @personal_rest.any? %>
+      <details class="hh-rest">
+        <summary>Not this week <span class="hh-count"><%= @personal_rest.size %></span></summary>
+        <ul class="hh-list"><%= render partial: "chore", collection: @personal_rest %></ul>
+      </details>
+    <% end %>
   </section>
 <% end %>
 

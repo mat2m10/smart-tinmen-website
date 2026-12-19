@@ -164,6 +164,26 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[Now Soon Older Late Far], css_select(".hh-group--personal .hh-chore-title").map(&:text)
   end
 
+  test "private chores that are not for this week wait in a closed line" do
+    add = ->(title, due) { Chore.create!(home: homes(:ours), title: title, area: "Admin", due_on: due, assignee: users(:alice), personal: true) }
+    add["Now", Date.current]
+    5.times { |i| add["Late #{i}", Date.current - 10 - i] }
+    3.times { |i| add["Undated #{i}", nil] }
+    add["Far", Date.current + 30]
+    sign_in("alice@example.com")
+    get household_root_path
+    assert_select ".hh-group--personal > .hh-list .hh-chore-title", text: "Now", count: 1
+    assert_select ".hh-group--personal > .hh-list .hh-chore-title", 1
+    assert_select ".hh-group--personal details:not([open]) summary", /Not this week\s+9/
+    assert_select ".hh-group--personal details .hh-chore-title", 9
+    assert_select ".hh-group--personal h2", /Just for you, only you see these\s+1/
+
+    Chore.where(title: "Now").delete_all
+    get household_root_path
+    assert_select ".hh-group--personal > .hh-list", 0
+    assert_select ".hh-group--personal details .hh-chore-title", 9
+  end
+
   test "a row leaves out what says nothing: once, quick and, under Just for you, personal" do
     Chore.delete_all
     plain = { area: "Admin", due_on: Date.current, assignee: users(:alice) }
