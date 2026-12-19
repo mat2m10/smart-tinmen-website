@@ -1,6 +1,7 @@
-<%# On a phone your own chores keep the words "Hand over" under the title; the others' and personal ones fit beside it. %>
+<%# On a phone your own chores keep the words "Hand over" under the title; the others' and personal ones fit beside it. With "Someday" the buttons get their own line. %>
 <% mine = chore.assignee == current_user && !chore.personal %>
-<% shape = if mine then "hh-chore--mine" elsif chore.assignee then "hh-chore--side" else "hh-chore--free" end %>
+<% postponable = chore.postponable? %>
+<% shape = if postponable then "hh-chore--wide" elsif mine then "hh-chore--mine" elsif chore.assignee then "hh-chore--side" else "hh-chore--free" end %>
 <li class="hh-swipe" data-controller="swipe">
   <div class="hh-swipe-actions" data-swipe-target="actions">
     <%= link_to edit_household_chore_path(chore), class: "hh-swipe-action hh-swipe-action--edit" do %><span class="ms" aria-hidden="true">edit</span>Edit<% end %>
@@ -45,6 +46,9 @@
       <% end %>
       <% if chore.assignee.nil? %>
         <%= button_to "I'll do it", claim_household_chore_path(chore, show: @filter), class: "hh-btn hh-btn--text" %>
+      <% end %>
+      <% if postponable %>
+        <%= button_to "Someday", someday_household_chore_path(chore, show: @filter), class: "hh-btn hh-btn--text", aria: { label: "Move to Someday: #{chore.title}" } %>
       <% end %>
       <%= button_to complete_household_chore_path(chore, show: @filter), params: { seen: chore.completions.size }, class: "hh-btn hh-btn--tonal" do %><span class="ms" aria-hidden="true">check</span>Done<% end %>
     </div>

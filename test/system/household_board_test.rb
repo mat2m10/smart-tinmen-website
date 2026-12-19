@@ -113,6 +113,31 @@ class HouseholdBoardTest < ApplicationSystemTestCase
     end
   end
 
+  test "one tap moves an overdue chore to Someday, and Undo brings it back" do
+    12.times { |i| homes(:ours).chores.create!(title: "Old #{i}", area: "Admin", due_on: Date.current - 30, assignee: [ users(:alice), users(:bob), nil ][i % 3]) }
+    { 390 => 844, 320 => 640 }.each do |width, height|
+      phone(width, height)
+      visit household_root_url
+      assert_no_text_under_controls("the overdue rows at #{width} px")
+      assert_equal width, page.evaluate_script("document.documentElement.scrollWidth")
+      sizes = page.evaluate_script("[...document.querySelectorAll('.hh-chore--wide .hh-chore-actions > button, .hh-chore--wide .hh-chore-actions > form > button')].map(b => [b.offsetWidth, b.offsetHeight, b.getBoundingClientRect().left])")
+      assert_operator sizes.map { |w, h, _| [ w, h ] }.flatten.min, :>=, 44, "a button is too small at #{width} px"
+      heights = page.evaluate_script("[...document.querySelectorAll('.hh-chore--wide')].map(e => e.offsetHeight)")
+      assert_operator heights.max, :<=, 110, "an overdue row is too tall at 390 px" if width == 390
+
+      row = find("li.hh-swipe", text: "Old 9")
+      scroll_to row, align: :center
+      before = scroll_y
+      row.find("button", text: "Someday").click
+      assert_selector ".hh-flash", text: "Moved to Someday: Old 9"
+      assert_message_on_screen(width, height)
+      assert_in_delta before, scroll_y, 130
+      within(".hh-flash") { click_on "Undo" }
+      assert_selector ".hh-flash", text: "Date is back: Old 9"
+      assert_selector ".hh-group--overdue li.hh-swipe", text: "Old 9"
+    end
+  end
+
   test "a long word or a pasted link never runs under the buttons beside it" do
     Chore.delete_all
     long = [ "Verzekeringsmaatschappij bellen", "Arbeidsongeschiktheidsverzekering", "https://www.example.com/a-very-long-path/without_any_spaces/to/break/on?item=1234567890&size=large" ]
