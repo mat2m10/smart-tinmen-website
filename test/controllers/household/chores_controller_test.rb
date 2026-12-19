@@ -325,6 +325,43 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_difference(-> { Chore.count }) { post household_chores_path, params: { chore: form } }
   end
 
+  test "chores without a date wait in a closed Someday section, last on the board" do
+    Chore.create!(home: homes(:ours), title: "Far away", area: "Admin", due_on: Date.current + 60)
+    chore = Chore.create!(home: homes(:ours), title: "Sort the photos", area: "Admin")
+    Chore.create!(home: homes(:ours), title: "Learn to juggle", area: "Admin", assignee: users(:alice), personal: true)
+    sign_in("alice@example.com")
+    get household_root_path
+    last = css_select(".hh-group").last
+    assert_equal [ "details", "Someday 1" ], [ last.name, last.at_css("h2").text.squish ]
+    assert_nil last["open"]
+    assert_equal [ "Sort the photos" ], last.css(".hh-chore-title").map(&:text)
+    assert_equal "No date", last.at_css(".hh-due").text
+    assert_select ".hh-group--personal .hh-chore-title", "Learn to juggle"
+
+    get edit_household_chore_path(chore)
+    assert_response :success
+    get household_agenda_path
+    assert_response :success
+    assert_select ".hh-chore-title", text: /Sort the photos|Learn to juggle/, count: 0
+
+    post complete_household_chore_path(chore), params: { seen: 0 }
+    get household_completions_path
+    assert_select ".hh-chore-title", text: "Sort the photos"
+    delete household_completion_path(chore.completions.last)
+    assert_nil chore.reload.done_at
+  end
+
+  test "a repeating chore or an appointment without a date is refused with a reason" do
+    sign_in("alice@example.com")
+    [ { repeat_unit: "week" }, { repeat_unit: "none", due_time: "10:00" } ].each do |extra|
+      assert_no_difference -> { Chore.count } do
+        post household_chores_path, params: { chore: { title: "x", area: "Admin", due_on: "", repeat_every: 1, effort: 1 }.merge(extra) }
+      end
+      assert_response :unprocessable_entity
+      assert_select ".hh-errors", /is needed for a task that repeats or has a time/
+    end
+  end
+
   test "invalid input re-renders the form" do
     sign_in("alice@example.com")
     post household_chores_path, params: { chore: { title: "", area: "Cleaning", due_on: Date.current } }

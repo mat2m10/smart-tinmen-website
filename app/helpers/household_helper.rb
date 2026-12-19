@@ -4,6 +4,8 @@ module HouseholdHelper
   end
 
   def due_day_label(chore, today)
+    return "No date" unless chore.due_on
+
     days = (chore.due_on - today).to_i
     if days < -1 then "#{-days} days late"
     elsif days == -1 then "Yesterday"

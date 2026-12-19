@@ -29,7 +29,8 @@ class Chore < ApplicationRecord
   before_destroy -> { remarks.destroy_all if personal }, prepend: true
 
   validates :title, presence: true, length: { maximum: 200 }
-  validates :due_on, presence: true
+  # No date means "someday". A repeating chore and an appointment can't do without.
+  validates :due_on, presence: { message: "is needed for a task that repeats or has a time" }, if: -> { repeating? || due_time }
   validates :area, presence: true, length: { maximum: 40 }
   validates :room, length: { maximum: 40 }
   validates :repeat_unit, inclusion: { in: REPEAT_UNITS }
@@ -54,6 +55,7 @@ class Chore < ApplicationRecord
   after_destroy_commit -> { HouseholdCalendarJob.perform_later(id) }, if: -> { home.assistant? && due_time }
 
   scope :pending, -> { where(done_at: nil) }
+  scope :dated, -> { where.not(due_on: nil) }
   scope :finished, -> { where.not(done_at: nil) }
   scope :shared, -> { where(personal: false) }
   # Everything a member may see: only their own home, and within it the shared
@@ -139,7 +141,8 @@ class Chore < ApplicationRecord
   end
 
   def bucket(today = Date.current)
-    if due_on < today then :overdue
+    if due_on.nil? then :someday
+    elsif due_on < today then :overdue
     elsif due_on == today then :today
     elsif due_on <= today + 6 then :week
     else :later

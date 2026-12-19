@@ -47,6 +47,14 @@ class UserTest < ActiveSupport::TestCase
     assert_equal base + 3, bob.badge_count
   end
 
+  test "chores without a date stay out of the badge" do
+    alice = users(:alice)
+    assert_no_difference -> { alice.badge_count } do
+      Chore.create!(home: homes(:ours), title: "Someday, mine", area: "Admin", assignee: alice)
+      Chore.create!(home: homes(:ours), title: "Someday, free", area: "Admin")
+    end
+  end
+
   test "a ticked repeating chore of yours leaves the badge until it is due again" do
     alice = users(:alice)
     chore = Chore.create!(home: homes(:ours), title: "Alice's weekly", area: "Admin", due_on: Date.current, repeat_unit: "week", repeat_every: 1, assignee: alice)

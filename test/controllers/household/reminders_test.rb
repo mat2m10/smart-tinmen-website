@@ -157,6 +157,15 @@ class Household::RemindersTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Find a GP"
   end
 
+  test "the calendar feed leaves out chores without a date" do
+    chores(:gp).update!(due_on: nil)
+    [ {}, { only: "planning" } ].each do |params|
+      get household_calendar_path(key: KEY, **params)
+      assert_response :success
+      assert_not_includes response.body, "Find a GP"
+    end
+  end
+
   test "the agenda shows two weeks day by day, with repeats ahead, all-day items before timed ones" do
     chores(:toilet).update!(due_on: Date.current)
     chores(:gp).update!(due_on: Date.current, due_time: "09:15")

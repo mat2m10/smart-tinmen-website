@@ -1,6 +1,6 @@
 class Household::ChoresController < Household::BaseController
   # The sections of the board, top to bottom: today first, old chores below this week.
-  BUCKETS = { today: "Today", week: "This week", overdue: "Overdue", later: "Later" }.freeze
+  BUCKETS = { today: "Today", week: "This week", overdue: "Overdue", later: "Later", someday: "Someday" }.freeze
 
   FORM_FIELDS = %i[title notes area room due_on due_time repeat_unit repeat_every fixed_schedule effort planning assignee_id personal].freeze
   DOUBLE_TAP = 2.minutes
