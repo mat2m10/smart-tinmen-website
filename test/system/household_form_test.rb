@@ -58,6 +58,15 @@ class HouseholdFormTest < ApplicationSystemTestCase
     assert_equal [ false, nil, nil, "Food" ], [ chore.personal, chore.assignee, chore.due_on, chore.area ]
   end
 
+  test "a chore without a date can be edited without being asked for one" do
+    chore = homes(:ours).chores.create!(title: "Sort the photos", area: "Admin", assignee: users(:bob))
+    visit edit_household_chore_url(chore)
+    fill_in "What needs doing", with: "Sort the old photos"
+    click_on "Save"
+    assert_selector ".hh-flash", text: "Saved: Sort the old photos. It is under Someday"
+    assert_equal [ "Sort the old photos", nil, users(:bob) ], [ chore.reload.title, chore.due_on, chore.assignee ]
+  end
+
   test "a repeat without a date points at the date; a wrong number in the folded part opens it" do
     visit new_household_chore_url
     fill_in "What needs doing", with: "Water the plants"
