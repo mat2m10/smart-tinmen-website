@@ -55,10 +55,8 @@ class Household::DeletedChoresTest < ActionDispatch::IntegrationTest
     assert_no_match(/Silverware|Pantry/, response.body)
   end
 
-  test "its ticks stay on the Done page, under Recently done and in the API" do
+  test "its ticks stay on the Done page and in the API" do
     delete household_chore_path(@chore)
-    get household_root_path
-    assert_select ".hh-done li", text: /Polish the silver/, count: 3
     get household_completions_path
     assert_select ".hh-chore-title", text: "Polish the silver", count: 3
     assert_no_match(/· back /, response.body)

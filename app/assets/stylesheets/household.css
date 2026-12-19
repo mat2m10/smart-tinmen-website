@@ -194,7 +194,7 @@ body.hh {
 .hh .hh-swipe-action--delete { background: var(--hh-danger); }
 /* A long word or a pasted link breaks instead of running under the buttons beside
    it, or making the page scroll sideways. */
-.hh :is(.hh-title, .hh-chore-title, .hh-chore-meta, .hh-popover-title, .hh-done, .hh-note-head) { overflow-wrap: anywhere; }
+.hh :is(.hh-title, .hh-chore-title, .hh-chore-meta, .hh-popover-title, .hh-note-head) { overflow-wrap: anywhere; }
 .hh .hh-chore-title { color: var(--hh-ink); font-weight: 500; text-decoration: none; }
 .hh .hh-chore-meta { color: var(--hh-muted); font-size: .8rem; margin-top: 2px; }
 .hh .hh-due { font-weight: 500; }
@@ -252,7 +252,6 @@ body.hh {
 .hh .hh-bar-track { height: 8px; border-radius: 999px; background: var(--hh-surface-2); overflow: hidden; }
 .hh .hh-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--hh-person); }
 .hh .hh-bar-value { color: var(--hh-muted); font-size: .8rem; }
-.hh .hh-done { padding-left: 18px; color: var(--hh-muted); font-size: .875rem; margin: 4px 0 0; }
 
 /* ---------- Sign-in ---------- */
 .hh .hh-login { text-align: center; padding-top: 18vh; display: grid; gap: 16px; justify-items: center; }
@@ -377,7 +376,6 @@ body.hh {
 .hh .hh-front-notes summary::after { content: "expand_more"; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; margin-left: auto; }
 .hh .hh-front-notes[open] summary::after { content: "expand_less"; }
 .hh .hh-front-notes .hh-composer { margin-top: 4px; margin-bottom: 8px; }
-.hh .hh-more { margin-top: 4px; }
 .hh .hh-push { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 16px 0 8px; font-size: .9rem; color: var(--hh-muted); }
 
 /* ---------- Profile ---------- */

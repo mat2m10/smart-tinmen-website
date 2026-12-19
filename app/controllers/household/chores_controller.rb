@@ -24,7 +24,6 @@ class Household::ChoresController < Household::BaseController
     @users = current_user.home.users.order(:name, :email)
     @effort = recent.group(:user_id).sum(:effort)
     @planning = recent.where(planning: true).group(:user_id).count
-    @recently_done = Completion.visible_to(current_user).includes(:chore, :user).order(created_at: :desc).limit(8)
     @note = Note.new
   end
 
