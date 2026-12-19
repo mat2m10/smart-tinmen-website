@@ -325,7 +325,11 @@ body.hh {
      Your own: the title takes the full width, the details sit beside the buttons. */
   .hh .hh-chore { padding-top: 10px; padding-bottom: 8px; row-gap: 4px; }
   .hh .hh-chore-actions { width: 100%; justify-content: flex-end; }
-  .hh :is(.hh-chore--mine, .hh-chore--side, .hh-chore--free) .hh-btn .ms { display: none; }
+  .hh :is(.hh-chore--mine, .hh-chore--side, .hh-chore--free, .hh-chore--wide) .hh-btn .ms { display: none; }
+  .hh .hh-chore--wide { row-gap: 0; }
+  .hh .hh-chore--wide .hh-chore-main { flex-basis: 100%; }
+  .hh .hh-chore--wide .hh-chore-actions { flex-wrap: wrap; gap: 4px; }
+  .hh .hh-chore--wide .hh-btn--text { padding-left: 10px; padding-right: 10px; }
   .hh .hh-chore--side { flex-wrap: nowrap; }
   .hh .hh-chore--side .hh-chore-main { flex: 1 1 0; }
   .hh .hh-chore--side .hh-chore-actions, .hh .hh-chore--mine .hh-chore-actions { width: auto; margin-left: auto; }
@@ -347,6 +351,9 @@ body.hh {
 /* The smallest phones: all five tabs still fit beside the avatar. */
 @media (max-width: 359px) {
   .hh .hh-nav a { padding: 8px 4px; }
+  .hh .hh-chore--wide .hh-chore-actions { gap: 2px; }
+  .hh .hh-chore--wide .hh-chore-actions .hh-btn { padding-left: 6px; padding-right: 6px; }
+  .hh .hh-chore--wide .hh-chore-actions .hh-btn--tonal { padding-left: 12px; padding-right: 12px; }
 }
 
 /* ---------- Front page: notes and notifications ---------- */

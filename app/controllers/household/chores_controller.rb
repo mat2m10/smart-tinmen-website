@@ -5,7 +5,7 @@ class Household::ChoresController < Household::BaseController
   FORM_FIELDS = %i[title notes area room due_on due_time repeat_unit repeat_every fixed_schedule effort planning assignee_id personal].freeze
   DOUBLE_TAP = 2.minutes
 
-  before_action :set_chore, only: %i[edit update destroy complete claim assign]
+  before_action :set_chore, only: %i[edit update destroy complete claim assign someday undo_someday]
 
   def index
     @filter = params[:show].presence_in(%w[mine free]) || "all"
@@ -130,6 +130,38 @@ class Household::ChoresController < Household::BaseController
       notify_new_owner
     end
     redirect_to household_root_path(show: filter_param), notice: owner_notice, status: :see_other
+  end
+
+  # Takes the date off an overdue one-off chore; the owner stays. Like assign,
+  # for everyone who sees the chore, so a personal one only by its owner. The
+  # old date travels with the message, so Undo can put it back.
+  def someday
+    old_date = @chore.with_lock do
+      next unless @chore.postponable?
+
+      date = @chore.due_on
+      @chore.update!(due_on: nil)
+      Event.log!("chore_edited", user: current_user, chore: @chore)
+      date
+    end
+    flash[:undo_someday] = { "id" => @chore.id, "due_on" => old_date.iso8601 } if old_date
+    notice = if old_date then @chore.personal ? "No date any more: #{@chore.title}" : "Moved to Someday: #{@chore.title}"
+    else "Nothing changed: #{@chore.title}"
+    end
+    redirect_to household_root_path(show: filter_param), notice: notice, status: :see_other
+  end
+
+  # Only while the chore still has no date: one picked since then stays.
+  def undo_someday
+    date = Date.iso8601(params[:due_on].to_s) rescue nil
+    back = @chore.with_lock do
+      next false if date.nil? || @chore.due_on || @chore.done_at? || @chore.deleted_at?
+
+      @chore.update!(due_on: date)
+      Event.log!("chore_edited", user: current_user, chore: @chore)
+      true
+    end
+    redirect_to household_root_path(show: filter_param), notice: "#{back ? "Date is back" : "Nothing changed"}: #{@chore.title}", status: :see_other
   end
 
   private

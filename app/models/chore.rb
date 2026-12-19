@@ -170,6 +170,12 @@ class Chore < ApplicationRecord
     end
   end
 
+  # An old one-off that can go to Someday in one tap. A repeating chore and an
+  # appointment need their date.
+  def postponable?(today = Date.current)
+    due_on.present? && due_on < today && !repeating? && due_time.nil? && !done_at? && !deleted_at?
+  end
+
   def done_sentence(name)
     verb, rest = title.strip.split(/\s+/, 2)
     past = PAST_TENSE[verb.downcase] || (regular_past(verb.downcase) if REGULAR_VERBS.include?(verb.downcase))
