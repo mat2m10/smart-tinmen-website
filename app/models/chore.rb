@@ -172,10 +172,20 @@ class Chore < ApplicationRecord
     dates
   end
 
+  # Whether a round falls on this day, also when an earlier one was missed: that
+  # must not hide today's. Only where the rounds are days on the calendar (daily,
+  # weekdays, a fixed schedule); the others stay overdue until they are done.
+  # The board, the agenda and the morning reminder all follow this.
+  def due_today?(today = Date.current)
+    return false if due_on.nil? || due_on > today
+
+    due_on == today || ((fixed_schedule || repeat_unit.in?(%w[day weekday])) && occurrences(today..today).any?)
+  end
+
   def bucket(today = Date.current)
     if due_on.nil? then :someday
+    elsif due_today?(today) then :today
     elsif due_on < today then :overdue
-    elsif due_on == today then :today
     elsif due_on <= today + 6 then :week
     else :later
     end

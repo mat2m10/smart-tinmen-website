@@ -1,6 +1,7 @@
 # One push in the morning to each member who asked for it, with the chores due
-# that day that are theirs or up for grabs. Overdue chores and chores without a
-# date are left out, and with nothing due there is no push.
+# that day that are theirs or up for grabs (see Chore#due_today?). Overdue
+# chores and chores without a date are left out, and with nothing due there is
+# no push.
 class Household::MorningReminder
   # Amsterdam time. At 8, with room to catch up after a restart, but never
   # later in the day.
@@ -41,7 +42,7 @@ class Household::MorningReminder
   end
 
   def self.remind(user, today)
-    chores = Chore.visible_to(user).pending.where(due_on: today, assignee_id: [ user.id, nil ]).to_a
+    chores = Chore.visible_to(user).pending.where(due_on: ..today, assignee_id: [ user.id, nil ]).select { |chore| chore.due_today?(today) }
     return false if chores.empty?
 
     chores.sort_by! { |chore| [ chore.due_time || "24", chore.title ] }

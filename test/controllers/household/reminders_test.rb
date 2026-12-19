@@ -237,6 +237,36 @@ class Household::RemindersTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the board, the agenda and the badge agree on a missed round" do
+    Chore.delete_all
+    add = ->(title, day, **attrs) { Chore.create!(home: homes(:ours), title: title, area: "Admin", due_on: day, **attrs) }
+    travel_to Time.zone.local(2026, 11, 25, 9) do # a Wednesday
+      add.call("Weekday", Date.new(2026, 11, 24), repeat_unit: "weekday")
+      add.call("Fixed", Date.new(2026, 11, 18), repeat_unit: "week", fixed_schedule: true)
+      add.call("Weekly", Date.new(2026, 11, 18), repeat_unit: "week")
+      add.call("Once", Date.new(2026, 11, 24))
+      titles = ->(selector) { css_select("#{selector} .hh-chore-title").map(&:text).sort }
+      sign_in("alice@example.com")
+      get household_root_path
+      assert_equal %w[Fixed Weekday], titles.call(".hh-group--today")
+      assert_equal %w[Once Weekly], titles.call(".hh-group--overdue")
+      assert_select "body[data-badge-count-value='4']"
+
+      get household_agenda_path
+      assert_equal %w[Once Weekly], titles.call(".hh-group--overdue")
+      today = css_select(".hh-agenda-day").first
+      assert_equal %w[Fixed Weekday Weekly], today.css(".hh-chore-title").map(&:text).sort
+      assert_equal %w[Weekly], today.css(".hh-agenda-item--forecast .hh-chore-title").map(&:text)
+      assert_equal 1, titles.call("main").count("Weekday")
+
+      travel_to Time.zone.local(2026, 11, 28, 9) # a Saturday
+      get household_root_path
+      assert_select ".hh-group--today", 0
+      get household_agenda_path
+      assert_includes titles.call(".hh-group--overdue"), "Weekday"
+    end
+  end
+
   test "the agenda shows two weeks day by day, with repeats ahead, all-day items before timed ones" do
     chores(:toilet).update!(due_on: Date.current)
     chores(:gp).update!(due_on: Date.current, due_time: "09:15")

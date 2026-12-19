@@ -84,6 +84,16 @@ class Household::MorningReminderTest < ActiveSupport::TestCase
     assert_empty @sent
   end
 
+  test "a missed weekday round does not silence the next one, and stays quiet on a day without a round" do
+    chore("School run", due_on: Date.new(2026, 11, 24), repeat_unit: "weekday")
+    chore("Missed once", due_on: Date.new(2026, 11, 24))
+    { Date.new(2026, 11, 25) => 2, Date.new(2026, 11, 28) => 0, Date.new(2026, 11, 30) => 2 }.each do |day, people|
+      User.update_all(last_reminded_on: nil)
+      assert_equal people, run_at(Time.zone.local(day.year, day.month, day.day, 8)), day
+    end
+    assert_equal [ "School run (up for grabs)" ], @sent.map { |_, message| message["options"]["body"] }.uniq
+  end
+
   test "a chore counts only while it has a date" do
     chore("No date", due_on: nil)
     dated = chore("Had a date")

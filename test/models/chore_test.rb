@@ -81,6 +81,26 @@ class ChoreTest < ActiveSupport::TestCase
     assert_equal :someday, chore.bucket(today)
   end
 
+  test "a missed round does not hide today's, where the rounds are days on the calendar" do
+    tuesday = Date.new(2026, 11, 24)
+    days = { 0 => "Tue", 1 => "Wed", 4 => "Sat", 6 => "Mon", 7 => "next Tue" }
+    today_on = lambda do |**attrs|
+      chore = Chore.new(due_on: tuesday, **attrs)
+      days.filter_map do |after, name|
+        bucket = chore.bucket(tuesday + after)
+        assert_includes %i[today overdue], bucket
+        name if bucket == :today
+      end
+    end
+    assert_equal days.values, today_on.call(repeat_unit: "day")
+    assert_equal [ "Tue", "Sat", "Mon" ], today_on.call(repeat_unit: "day", repeat_every: 2)
+    assert_equal [ "Tue", "Wed", "Mon", "next Tue" ], today_on.call(repeat_unit: "weekday")
+    assert_equal [ "Tue", "next Tue" ], today_on.call(repeat_unit: "week", fixed_schedule: true)
+    assert_equal [ "Tue" ], today_on.call(repeat_unit: "week")
+    assert_equal [ "Tue" ], today_on.call(repeat_unit: "none")
+    assert_equal [ "Tue" ], today_on.call(repeat_unit: "none", fixed_schedule: true)
+  end
+
   test "only a one-off chore without a time can do without a date" do
     chore = chores(:gp)
     assert chore.update(due_on: nil)
