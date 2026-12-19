@@ -7,7 +7,7 @@ module HouseholdHelper
     return "No date" unless chore.due_on
 
     days = (chore.due_on - today).to_i
-    if days < -1 then "#{-days} days late"
+    if days < -1 then "since #{chore.due_on.strftime("%-d\u00a0%b")}"
     elsif days == -1 then "Yesterday"
     elsif days.zero? then "Today"
     elsif days == 1 then "Tomorrow"

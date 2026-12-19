@@ -13,7 +13,7 @@
   <section class="hh-group hh-group--overdue">
     <h2>Overdue <span class="hh-count"><%= @overdue.size %></span></h2>
     <ul class="hh-list">
-      <% @overdue.each do |chore| %><%= render "entry", chore: chore, forecast: false %><% end %>
+      <% @overdue.each do |chore| %><%= render "entry", chore: chore, forecast: false, overdue: true %><% end %>
     </ul>
   </section>
 <% end %>
