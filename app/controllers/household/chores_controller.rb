@@ -18,11 +18,12 @@ class Household::ChoresController < Household::BaseController
     @buckets = shared.group_by(&:bucket)
 
     # The balance compares shared work only; personal chores count for no one.
+    # Work on a chore that was deleted later still counts.
     recent = Completion.where(completed_on: 30.days.ago.to_date.., chore: current_user.home.chores.shared)
     @users = current_user.home.users.order(:name, :email)
     @effort = recent.group(:user_id).sum(:effort)
     @planning = recent.where(planning: true).group(:user_id).count
-    @recently_done = Completion.where(chore: Chore.visible_to(current_user)).includes(:chore, :user).order(created_at: :desc).limit(8)
+    @recently_done = Completion.visible_to(current_user).includes(:chore, :user).order(created_at: :desc).limit(8)
     @note = Note.new
   end
 
@@ -74,9 +75,8 @@ class Household::ChoresController < Household::BaseController
   end
 
   def destroy
-    @chore.destroy!
+    @chore.remove!
     Event.log!("chore_deleted", user: current_user, chore: @chore)
-    # Its ticks go with it (dependent: :destroy), so its points leave the balance too.
     redirect_to household_root_path(show: filter_param), notice: "Deleted: #{@chore.title}", status: :see_other
   end
 
@@ -85,7 +85,7 @@ class Household::ChoresController < Household::BaseController
   # It always counts for whoever taps Done; the Done page can change who did it.
   def complete
     done = @chore.with_lock do
-      next false if @chore.done_at? || (params[:seen].present? && params[:seen].to_i != @chore.completions.count)
+      next false if @chore.done_at? || @chore.deleted_at? || (params[:seen].present? && params[:seen].to_i != @chore.completions.count)
 
       completion = @chore.complete!(current_user)
       Event.log!("chore_done", user: current_user, chore: @chore)
@@ -106,7 +106,7 @@ class Household::ChoresController < Household::BaseController
     return redirect_to(household_root_path(show: filter_param), status: :see_other) if @chore.personal
 
     @chore.with_lock do
-      next if @chore.assignee_id
+      next if @chore.assignee_id || @chore.deleted_at?
 
       @chore.update!(assignee: current_user)
       Event.log!("chore_claimed", user: current_user, chore: @chore)

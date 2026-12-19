@@ -4,7 +4,7 @@ class Household::CompletionsController < Household::BaseController
   before_action :set_completion, only: %i[update destroy]
 
   def index
-    @completions = Completion.recent.where(chore: Chore.visible_to(current_user))
+    @completions = Completion.recent.visible_to(current_user)
                              .includes(:user, chore: %i[assignee completions]).order(completed_on: :desc, created_at: :desc)
     @users = current_user.home.users.order(:name, :email)
   end
@@ -24,7 +24,10 @@ class Household::CompletionsController < Household::BaseController
     chore = @completion.chore
     back_on_list = chore.undo!(@completion)
     Event.log!("chore_undone", user: current_user, chore: chore)
-    notice = back_on_list ? "Not done: #{chore.title}. It is back on the list" : "Removed an older tick of #{chore.title}; its points are off the counter"
+    notice = if back_on_list then "Not done: #{chore.title}. It is back on the list"
+    elsif chore.deleted_at? then "Removed the tick of #{chore.title}; its points are off the counter"
+    else "Removed an older tick of #{chore.title}; its points are off the counter"
+    end
     redirect_to back_path, notice: notice, status: :see_other
   end
 
@@ -34,7 +37,7 @@ class Household::CompletionsController < Household::BaseController
   # exists: destroy says so instead of showing a 404. Someone else's personal
   # tick still exists and stays a 404.
   def set_completion
-    @completion = Completion.where(chore: Chore.visible_to(current_user)).find_by(id: params[:id])
+    @completion = Completion.visible_to(current_user).find_by(id: params[:id])
     head(:not_found) if @completion.nil? && (action_name != "destroy" || Completion.exists?(id: params[:id]))
   end
 

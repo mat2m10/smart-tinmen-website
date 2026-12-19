@@ -78,7 +78,7 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_equal Date.current.next_month, chore.reload.due_on
 
     delete household_chore_path(chore)
-    assert_not Chore.exists?(chore.id)
+    assert_not Chore.kept.exists?(chore.id)
   end
 
   test "a double tap on Done only counts once" do
@@ -276,7 +276,7 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_equal users(:alice), chore.reload.assignee
   end
 
-  test "swiping shows Edit and Delete, and deleting a chore takes its points off the balance" do
+  test "swiping shows Edit and Delete, and deleting a chore keeps the points already earned" do
     chore = chores(:toilet)
     chore.complete!(users(:alice))
     sign_in("alice@example.com")
@@ -284,12 +284,13 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_select ".hh-swipe .hh-swipe-action--delete", minimum: 1
     assert_select ".hh-bar-value", text: /\A1 point/
 
-    assert_difference -> { Completion.count }, -1 do
+    assert_no_difference -> { Completion.count } do
       delete household_chore_path(chore, show: "mine")
     end
     assert_redirected_to household_root_path(show: "mine")
+    assert_equal "chore_deleted", Event.last.action
     get household_root_path
-    assert_select ".hh-bar-value", text: /\A0 points/, count: 2
+    assert_select ".hh-bar-value", text: /\A1 point/
   end
 
   test "sending the add form twice adds, logs and announces the chore once" do

@@ -15,7 +15,7 @@ namespace :household do
     created = 0
     Array(data["chores"]).each do |row|
       attrs = row.to_h
-      next if home.chores.exists?(title: attrs["title"])
+      next if home.chores.kept.exists?(title: attrs["title"])
 
       email = attrs.delete("assignee_email")
       assignee = email.present? ? home.users.find_by!(email: email.strip.downcase) : nil

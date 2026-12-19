@@ -9,5 +9,7 @@ class Completion < ApplicationRecord
 
   validates :completed_on, presence: true
 
+  # Ticks on chores the user may see, also on ones deleted since.
+  scope :visible_to, ->(user) { where(chore: Chore.with_deleted_visible_to(user)) }
   scope :recent, -> { where(completed_on: RECENT_DAYS.days.ago.to_date..) }
 end

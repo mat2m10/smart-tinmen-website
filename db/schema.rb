@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -45,6 +45,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
     t.string "due_time", limit: 5
     t.boolean "personal", default: false, null: false
     t.bigint "home_id", null: false
+    t.datetime "deleted_at"
     t.index ["assignee_id"], name: "index_chores_on_assignee_id"
     t.index ["created_by_id"], name: "index_chores_on_created_by_id"
     t.index ["done_at"], name: "index_chores_on_done_at"

@@ -1,7 +1,8 @@
 require "test_helper"
 require Rails.root.join("db/migrate/20261219120000_allow_chores_without_a_date").to_s
+require Rails.root.join("db/migrate/20261219120100_add_deleted_at_to_chores").to_s
 
-# Runs the migration down and up again with rows that depend on it.
+# Runs each migration down and up again with rows that depend on it.
 # Everything, the schema changes too, is rolled back after the test.
 class ChoresRound2aTest < ActiveSupport::TestCase
   def after_teardown
@@ -22,6 +23,22 @@ class ChoresRound2aTest < ActiveSupport::TestCase
     migrate(AllowChoresWithoutADate, :up)
     assert_equal true, column("due_on").null
     assert Chore.find(undated.id).update(due_on: nil)
+  end
+
+  test "a hidden chore stays off the board, with its ticks, on the way down and up" do
+    chore = chores(:toilet)
+    chore.complete!(users(:alice))
+    chore.remove!
+
+    migrate(AddDeletedAtToChores, :down)
+    assert_nil column("deleted_at")
+    assert Chore.find(chore.id).done_at
+    assert_equal 1, Completion.where(chore_id: chore.id).count
+
+    migrate(AddDeletedAtToChores, :up)
+    assert column("deleted_at")
+    assert_not_includes Chore.pending, Chore.find(chore.id)
+    assert_includes Chore.kept, chores(:gp)
   end
 
   private
