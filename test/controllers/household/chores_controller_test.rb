@@ -418,6 +418,34 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_equal users(:alice), chore.reload.assignee
   end
 
+  test "someone picked under Who will do it keeps a repeating chore after Done" do
+    sign_in("alice@example.com")
+    done = ->(chore) { post complete_household_chore_path(chore), params: { seen: chore.completions.count } }
+    [ users(:alice), users(:bob) ].each do |owner|
+      title = "Given to #{owner.name}"
+      post household_chores_path, params: { chore: { title: title, area: "Admin", who: owner.id, due_on: Date.current, repeat_unit: "week", repeat_every: 1, effort: 1 } }
+      given = Chore.find_by!(title: title)
+      done.call(given)
+      assert_equal [ owner, 1 ], [ given.reload.assignee, given.completions.count ]
+    end
+
+    # Taken by Alice, then given to Bob in the form.
+    chore = chores(:toilet)
+    post claim_household_chore_path(chore)
+    patch household_chore_path(chore), params: { chore: { who: users(:bob).id } }
+    done.call(chore)
+    assert_equal [ users(:bob), 1 ], [ chore.reload.assignee, chore.completions.count ]
+  end
+
+  test "an edit that leaves Who will do it alone keeps a claim for one round" do
+    sign_in("alice@example.com")
+    chore = chores(:toilet)
+    post claim_household_chore_path(chore)
+    patch household_chore_path(chore), params: { chore: { title: "Clean both toilets", who: users(:alice).id } }
+    post complete_household_chore_path(chore), params: { seen: 0 }
+    assert_equal [ nil, 1 ], [ chore.reload.assignee, chore.completions.count ]
+  end
+
   test "invalid input re-renders the form" do
     sign_in("alice@example.com")
     post household_chores_path, params: { chore: { title: "", area: "Cleaning", due_on: Date.current } }

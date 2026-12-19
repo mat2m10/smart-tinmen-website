@@ -84,6 +84,17 @@ class Household::MorningReminderTest < ActiveSupport::TestCase
     assert_empty @sent
   end
 
+  test "a chore counts only while it has a date" do
+    chore("No date", due_on: nil)
+    dated = chore("Had a date")
+    dated.update!(due_on: nil)
+    assert_equal 0, run_at(morning)
+    User.update_all(last_reminded_on: nil)
+    dated.update!(due_on: @day)
+    assert_equal 2, run_at(morning)
+    assert_equal "Had a date (up for grabs)", message_for(users(:bob))["options"]["body"]
+  end
+
   test "a personal chore reaches only its owner, and another home's chores reach no one here" do
     chore("Secret", assignee: users(:bob), personal: true)
     Chore.create!(home: Home.create!(name: "Next door"), title: "Their chore", area: "Admin", due_on: @day)

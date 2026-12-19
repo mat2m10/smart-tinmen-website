@@ -102,9 +102,9 @@ class Household::ChoresController < Household::BaseController
     redirect_to household_root_path(show: filter_param), notice: notice, status: :see_other
   end
 
-  # Take a chore that is up for grabs, for this round (see Chore#taken). It only ever takes: with an owner
-  # already there (a double tap, an old page) nothing changes. Giving a chore
-  # away or letting it go is done from the menu, see assign.
+  # Take a chore that is up for grabs, for this round (see Chore#taken). It only
+  # ever takes: with an owner already there (a double tap, an old page) nothing
+  # changes. Giving a chore away or letting it go is done from the menu, see assign.
   def claim
     return redirect_to(household_root_path(show: filter_param), status: :see_other) if @chore.personal
 
