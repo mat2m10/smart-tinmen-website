@@ -31,15 +31,19 @@ class Household::ChoresController < Household::BaseController
     @chore = Chore.new(area: params[:area].presence || "Home & repairs")
   end
 
-  # A double tap on Add sends the form twice. The second one, also when both
-  # arrive at once, gets the same answer but adds and announces nothing.
+  # "Add as done" (params[:done]) is for work you already did: the chore is added
+  # and ticked for you in one go, and the others only get the "done" message.
+  # A double tap on either button sends the form twice. The second one, also when
+  # both arrive at once, gets the same answer but adds and announces nothing.
   def create
     @chore = current_user.home.chores.new(chore_params.merge(created_by: current_user))
     @chore.assignee = current_user if @chore.personal
     return render(:new, status: :unprocessable_entity) unless @chore.valid?
 
+    return add_as_done if params[:done].present?
+
     added = Home.find(current_user.home_id).with_lock do
-      next false if just_added?(@chore)
+      next false if just_added(@chore)
 
       @chore.save!
       Event.log!("chore_added", user: current_user, chore: @chore)
@@ -169,6 +173,26 @@ class Household::ChoresController < Household::BaseController
 
   private
 
+  # Added with Add a moment ago and not ticked yet? Then that one is ticked.
+  def add_as_done
+    added = false
+    tick = Home.find(current_user.home_id).with_lock do
+      next just_done(@chore) if just_done(@chore)
+
+      if (twin = just_added(@chore))
+        @chore = twin
+      else
+        @chore.save!
+        Event.log!("chore_added", user: current_user, chore: @chore)
+      end
+      added = true
+      @chore.complete!(current_user).tap { Event.log!("chore_done", user: current_user, chore: @chore) }
+    end
+    notify_others(@chore.done_sentence(current_user.display_name)) if added
+    flash[:undo] = tick.id
+    redirect_to household_root_path, notice: "Done: #{@chore.title}", status: :see_other
+  end
+
   def set_chore
     @chore = Chore.visible_to(current_user).find(params[:id])
   end
@@ -192,9 +216,19 @@ class Household::ChoresController < Household::BaseController
   # The same form sent again: every field equal, not only the title, so the same
   # task for another day or person is still added. So is a repeating chore that
   # was ticked in the meantime: that one has left the board.
-  def just_added?(chore)
-    same = chore.attributes.slice(*FORM_FIELDS.map(&:to_s), "home_id", "created_by_id")
-    Chore.pending.where(same).where.missing(:completions).exists?(created_at: DOUBLE_TAP.ago..)
+  def just_added(chore)
+    Chore.pending.where(form_values(chore)).where.missing(:completions).find_by(created_at: DOUBLE_TAP.ago..)
+  end
+
+  # The same for "Add as done": your tick on that chore. Ticking moved the date
+  # of a repeating chore, so its first date is read from the tick.
+  def just_done(chore)
+    same = Chore.kept.where(form_values(chore).except("due_on")).where(created_at: DOUBLE_TAP.ago..)
+    Completion.where(user: current_user, chore: same, previous_due_on: chore.due_on).last
+  end
+
+  def form_values(chore)
+    chore.attributes.slice(*FORM_FIELDS.map(&:to_s), "home_id", "created_by_id")
   end
 
   # One plain sentence, no body: "Sam emptied the dishwasher". Personal

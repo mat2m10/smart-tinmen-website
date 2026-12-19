@@ -98,6 +98,11 @@
 
   <div class="hh-form-actions">
     <%= f.submit chore.new_record? ? "Add" : "Save", class: "hh-btn hh-btn--filled" %>
-    <%= link_to "Cancel", household_root_path, class: "hh-btn hh-btn--text" %>
+    <% if chore.new_record? %>
+      <%# For work you already did. The tabs lead away from this page, so no Cancel. %>
+      <%= f.button "Add as done", name: "done", value: "1", class: "hh-btn hh-btn--tonal" %>
+    <% else %>
+      <%= link_to "Cancel", household_root_path, class: "hh-btn hh-btn--text" %>
+    <% end %>
   </div>
 <% end %>

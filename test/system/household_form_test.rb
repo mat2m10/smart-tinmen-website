@@ -58,6 +58,16 @@ class HouseholdFormTest < ApplicationSystemTestCase
     assert_equal [ false, nil, nil, "Food" ], [ chore.personal, chore.assignee, chore.due_on, chore.area ]
   end
 
+  test "Add as done adds and ticks in one tap, and Undo puts the chore on the list" do
+    visit new_household_chore_url
+    fill_in "What needs doing", with: "Mop the hall"
+    click_on "Add as done"
+    assert_selector ".hh-flash", text: "Done: Mop the hall"
+    within(".hh-flash") { click_on "Undo" }
+    assert_selector ".hh-flash", text: "Not done: Mop the hall"
+    assert_nil Chore.find_by!(title: "Mop the hall").done_at
+  end
+
   test "a chore without a date can be edited without being asked for one" do
     chore = homes(:ours).chores.create!(title: "Sort the photos", area: "Admin", assignee: users(:bob))
     visit edit_household_chore_url(chore)
