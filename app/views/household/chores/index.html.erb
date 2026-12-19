@@ -63,4 +63,4 @@
   <% end %>
 </section>
 
-<%= link_to new_household_chore_path, class: "hh-fab", aria: { label: "Add a task" } do %><span class="ms" aria-hidden="true">add</span><span>Add</span><% end %>
+<% content_for :add do %><%= link_to new_household_chore_path, class: "hh-fab", aria: { label: "Add a task" } do %><span class="ms" aria-hidden="true">add</span><span>Add</span><% end %><% end %>

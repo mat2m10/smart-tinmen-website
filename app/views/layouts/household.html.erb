@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <title><%= content_for?(:title) ? "#{yield(:title)} · Household" : "Household" %></title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#FBF7F1">
     <link rel="manifest" href="<%= household_manifest_path %>">
@@ -43,18 +43,26 @@
     <%# Stays in the page between Turbo visits, so screen readers hear each new message (announce_controller.js). %>
     <div id="hh-live" class="hh-visually-hidden" role="status" data-turbo-permanent></div>
     <main class="hh-page">
-      <% flash.each do |type, message| %>
-        <% next unless type.in?(%w[notice alert]) %>
-        <div class="hh-flash hh-flash--<%= type %>" data-controller="announce" data-turbo-temporary>
-          <span data-announce-target="text"><%= message %></span>
-          <% if type == "notice" && flash[:undo] %>
-            <%= button_to "Undo", household_completion_path(flash[:undo], return_to: "board", show: params[:show].presence_in(%w[mine free])), method: :delete, class: "hh-btn hh-btn--text" %>
-          <% elsif type == "notice" && (moved = flash[:undo_someday]) %>
-            <%= button_to "Undo", someday_household_chore_path(moved["id"], due_on: moved["due_on"], show: params[:show].presence_in(%w[mine free])), method: :delete, class: "hh-btn hh-btn--text" %>
-          <% end %>
-        </div>
-      <% end %>
       <%= yield %>
     </main>
+    <%# Add (on pages that have it) and the message of the last tap share one strip, so neither floats over the page. %>
+    <% messages = flash.select { |type, _| type.in?(%w[notice alert]) } %>
+    <% if messages.any? || content_for?(:add) %>
+      <div class="hh-strip">
+        <div class="hh-strip-inner">
+          <%= yield :add %>
+          <% messages.each do |type, message| %>
+            <div class="hh-flash hh-flash--<%= type %>" data-controller="announce" data-turbo-temporary>
+              <span data-announce-target="text"><%= message %></span>
+              <% if type == "notice" && flash[:undo] %>
+                <%= button_to "Undo", household_completion_path(flash[:undo], return_to: "board", show: params[:show].presence_in(%w[mine free])), method: :delete, class: "hh-btn hh-btn--text" %>
+              <% elsif type == "notice" && (moved = flash[:undo_someday]) %>
+                <%= button_to "Undo", someday_household_chore_path(moved["id"], due_on: moved["due_on"], show: params[:show].presence_in(%w[mine free])), method: :delete, class: "hh-btn hh-btn--text" %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
   </body>
 </html>

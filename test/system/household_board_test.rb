@@ -49,6 +49,60 @@ class HouseholdBoardTest < ApplicationSystemTestCase
     assert_operator edges(".hh-balance").last, :<=, edges(".hh-flash")[1]
   end
 
+  # Before the strip, a tap on Done hit Undo in 45 of 115 scroll positions.
+  test "with a message open, whatever shows of a Done button is Done, and the last chore scrolls clear" do
+    homes(:ours).chores.update_all(due_on: Date.current - 30)
+    [ [ 375, 812 ], [ 390, 844 ] ].each do |width, height|
+      phone(width, height)
+      visit household_root_url
+      find("li.hh-swipe", text: "Chore #{width == 375 ? 10 : 11}").click_on "Done"
+      assert_selector ".hh-flash button", text: "Undo"
+
+      checked, wrong = page.evaluate_script(<<~JS)
+        (() => {
+          const strip = document.querySelector(".hh-strip"), bar = document.querySelector(".hh-appbar"), wrong = []
+          const done = [...document.querySelectorAll(".hh-chore .hh-btn--tonal")].filter(b => b.offsetWidth)
+          let checked = 0
+          for (let y = 0; y <= document.documentElement.scrollHeight - innerHeight; y += 3) {
+            scrollTo({ top: y, behavior: "instant" })
+            const top = bar.getBoundingClientRect().bottom, bottom = strip.getBoundingClientRect().top
+            for (const button of done) {
+              const r = button.getBoundingClientRect(), from = Math.max(r.top, top) + 1, to = Math.min(r.bottom, bottom) - 1
+              if (from >= to) continue
+              for (const at of [from, (from + to) / 2, to]) {
+                checked++
+                const hit = document.elementFromPoint((r.left + r.right) / 2, at)
+                if (!button.contains(hit)) wrong.push([y, Math.round(at), hit && hit.className])
+              }
+            }
+            for (const item of document.querySelectorAll(".hh-fab, .hh-flash"))
+              if (item.getBoundingClientRect().top < bottom) wrong.push([y, "sticks out of the strip"])
+          }
+          return [checked, wrong.slice(0, 5)]
+        })()
+      JS
+      assert_operator checked, :>, 500
+      assert_empty wrong, "at #{width} px"
+
+      strip = edges(".hh-strip")
+      assert_equal [ 0, width, height ], strip.values_at(0, 2, 3).map(&:round)
+      scroll_to :bottom
+      assert_operator edges(".hh-balance").last, :<=, edges(".hh-strip")[1]
+      assert_operator page.evaluate_script("(r => r.bottom)([...document.querySelectorAll('.hh-swipe')].filter(e => e.offsetHeight).pop().getBoundingClientRect())"), :<, edges(".hh-strip")[1]
+    end
+  end
+
+  test "the strip keeps clear of the iPhone's home bar, and is only there with something in it" do
+    page.driver.browser.execute_cdp("Emulation.setSafeAreaInsetsOverride", insets: { bottom: 34 })
+    visit household_root_url
+    assert_operator edges(".hh-fab").last, :<=, 844 - 34
+    assert_equal 844, edges(".hh-strip").last.round
+    visit household_lists_url
+    assert_no_selector ".hh-strip"
+  ensure
+    page.driver.browser.execute_cdp("Emulation.setSafeAreaInsetsOverride", insets: {})
+  end
+
   test "all five tabs fit on the smallest phone" do
     [ 375, 360, 359, 320 ].each do |width|
       phone(width, 640)

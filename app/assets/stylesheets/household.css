@@ -30,8 +30,12 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+/* What gets the keyboard focus scrolls clear of the app bar and the strip at the bottom. */
+html { scroll-padding: 64px 0 24px; }
+html:has(.hh-strip) { scroll-padding-bottom: 96px; }
 body.hh {
-  margin: 0; background: var(--hh-bg); color: var(--hh-ink);
+  display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
+  margin: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--hh-bg); color: var(--hh-ink);
   font: 400 16px/1.5 var(--hh-font); -webkit-font-smoothing: antialiased;
 }
 .hh h1, .hh h2, .hh h3, .hh p { margin: 0; }
@@ -63,7 +67,7 @@ body.hh {
 .hh .hh-nav a[aria-current="page"] { background: var(--hh-tonal); color: var(--hh-on-tonal); }
 .hh .hh-me { display: flex; align-items: center; gap: 4px; }
 
-.hh .hh-page { max-width: 720px; margin: 0 auto; padding: 16px 16px 96px; }
+.hh .hh-page { flex: 1 0 auto; width: 100%; max-width: 720px; margin: 0 auto; padding: 16px 16px 32px; }
 .hh .hh-title { font-size: 1.5rem; font-weight: 400; margin: 8px 0 16px; }
 .hh h2 { font-size: 1rem; font-weight: 500; display: inline-flex; gap: 8px; align-items: center; }
 .hh h3 { font-size: .95rem; font-weight: 500; margin-top: 16px; }
@@ -100,12 +104,20 @@ body.hh {
 }
 .hh .hh-icon-btn:hover { background: var(--hh-surface-2); }
 
-/* Bottom left: on the right it would float over the Done buttons. */
+/* ---------- The strip at the bottom: Add, and the message of the last tap ---------- */
+/* The last thing in the page, stuck to the bottom of the screen. It takes its
+   own room, so however long the message is, the last chore scrolls clear of
+   it, and nothing floats over the chores. */
+.hh .hh-strip {
+  position: sticky; bottom: 0; z-index: 6; background: var(--hh-bg); border-top: 1px solid var(--hh-line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.hh .hh-strip-inner { max-width: 720px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 12px; }
+/* Turbo leaves messages out of the copy it keeps of a page: no Add, no strip. */
+.hh .hh-strip:not(:has(.hh-fab, .hh-flash)) { display: none; }
 .hh .hh-fab {
-  position: fixed; left: max(16px, calc(50vw - 344px)); bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 5;
-  display: inline-flex; align-items: center; gap: 8px; padding: 16px 20px; border-radius: 16px;
+  flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 20px 8px 14px; border-radius: 14px;
   background: var(--hh-primary); color: var(--hh-on-primary); font-weight: 600; text-decoration: none;
-  box-shadow: 0 2px 6px rgba(94, 75, 60, .18), 0 6px 16px rgba(94, 75, 60, .12);
 }
 .hh .hh-fab .ms { font-size: 24px; }
 
@@ -119,13 +131,11 @@ body.hh {
 .hh .hh-chip .ms { font-size: 18px; }
 
 /* ---------- Messages ---------- */
-/* Fixed at the bottom, right of the Add button: the page keeps its scroll
-   position after a tap, so a message at the top would be out of sight. */
+/* In the strip at the bottom: the page keeps its scroll position after a tap,
+   so a message at the top would be out of sight. */
 .hh .hh-flash {
-  position: fixed; z-index: 6; left: calc(max(16px, 50vw - 344px) + 124px); right: max(16px, calc(50vw - 344px));
-  bottom: calc(24px + env(safe-area-inset-bottom)); min-height: 56px;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 16px;
-  border-radius: 16px; font-size: .9rem; line-height: 1.35; background: var(--hh-tonal); color: var(--hh-on-tonal); box-shadow: 0 4px 20px rgba(94, 75, 60, .3);
+  flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 2px 14px;
+  border-radius: 14px; font-size: .9rem; line-height: 1.35; background: var(--hh-tonal); color: var(--hh-on-tonal);
 }
 .hh .hh-flash span { min-width: 0; overflow-wrap: anywhere; }
 /* Next to Undo a long title is cut: nothing follows it. Other messages can end
@@ -133,7 +143,6 @@ body.hh {
 .hh .hh-flash:has(form) span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .hh .hh-flash form { flex: none; }
 .hh .hh-flash .hh-btn { min-height: 44px; font-weight: 700; }
-.hh .hh-page:has(.hh-flash) { padding-bottom: calc(220px + env(safe-area-inset-bottom)); }
 .hh .hh-flash--alert { background: var(--hh-danger-bg); color: var(--hh-danger); }
 .hh .hh-empty, .hh .hh-hint { color: var(--hh-muted); font-size: .875rem; margin-top: 8px; }
 .hh .hh-intro { margin: -8px 0 16px; }
@@ -338,10 +347,8 @@ body.hh {
   .hh .hh-chore--mine .hh-chore-meta { flex: 1 1 110px; min-width: 0; margin: 0; }
   .hh .hh-appbar { gap: 8px; padding: 8px 12px; }
   .hh .hh-brand { display: none; }
-  .hh .hh-fab span:last-child { display: none; }
-  .hh .hh-fab { padding: 16px; }
-  .hh .hh-flash { left: 84px; }
-  .hh:not(:has(.hh-fab)) .hh-flash { left: 16px; }
+  .hh .hh-strip:has(.hh-flash) .hh-fab { padding: 8px 12px; }
+  .hh .hh-strip:has(.hh-flash) .hh-fab span:last-child { display: none; }
   /* Five tabs: tighter, the sign-out button moves to the profile page only. */
   .hh .hh-nav { gap: 0; min-width: 0; overflow-x: auto; }
   .hh .hh-nav a { padding: 8px 9px; font-size: .9rem; }
