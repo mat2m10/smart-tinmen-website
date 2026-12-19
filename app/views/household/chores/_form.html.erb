@@ -81,7 +81,10 @@
       <%= f.label :repeat_every, "Every how many" %>
       <%= f.number_field :repeat_every, min: 1, max: 365, required: true, **chore_error_attributes(chore, :repeat_every) %>
       <%= chore_field_error(chore, :repeat_every, "Every how many") %>
-      <label class="hh-check"><%= f.check_box :fixed_schedule %> Keep a fixed date (e.g. rent on the 25th), not counted from when it was done</label>
+      <%# Monday to Friday is fixed by nature. %>
+      <%= tag.fieldset class: "hh-field", data: { more_options_target: "fixed" }, hidden: chore.repeat_unit == "weekday", disabled: chore.repeat_unit == "weekday" do %>
+        <label class="hh-check"><%= f.check_box :fixed_schedule %> Keep a fixed date (e.g. rent on the 25th), not counted from when it was done</label>
+      <% end %>
     <% end %>
 
     <fieldset class="hh-effort">

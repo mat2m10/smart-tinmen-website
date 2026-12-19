@@ -109,7 +109,11 @@ class HouseholdFormTest < ApplicationSystemTestCase
     visit new_household_chore_url
     fill_in "What needs doing", with: "Water the plants"
     find(".hh-options > summary").click
+    select "Weekdays (Mon–Fri)", from: "Repeats"
+    assert_field "Every how many"
+    assert_no_field "Keep a fixed date", exact: false
     select "Weekly", from: "Repeats"
+    assert_field "Keep a fixed date", exact: false
     click_on "Add"
     assert_text "A date is needed for a task that repeats or has a time"
     assert_equal "chore_due_on", page.evaluate_script("document.activeElement.id")
