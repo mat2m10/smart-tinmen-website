@@ -121,8 +121,8 @@ class HouseholdBoardTest < ApplicationSystemTestCase
     assert_equal users(:alice), @last.reload.assignee
 
     within("#assign-#{@last.id}") { click_on "Bob" }
-    assert_selector ".hh-flash", text: "Now with Bob"
-    assert_selector "#hh-live", text: "Now with Bob", visible: :all
+    assert_selector ".hh-flash", text: "Bob will do it: Last one"
+    assert_selector "#hh-live", text: "Bob will do it: Last one", visible: :all
     assert_equal users(:bob), @last.reload.assignee
   end
 

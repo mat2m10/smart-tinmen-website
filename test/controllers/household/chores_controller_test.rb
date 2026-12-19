@@ -260,15 +260,20 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     chore = chores(:toilet)
     sign_in("alice@example.com")
     post claim_household_chore_path(chore)
-    assert_equal "Now with #{users(:alice).reload.display_name}", flash[:notice]
+    assert_equal "You'll do it this time: Clean the toilet", flash[:notice]
     post assign_household_chore_path(chore), params: { assignee_id: users(:bob).id }
-    assert_equal "Now with Bob", flash[:notice]
+    assert_equal "Bob will do it: Clean the toilet", flash[:notice]
     post claim_household_chore_path(chore)
-    assert_equal "Now with Bob", flash[:notice], "an old page says who has it, not that you took it"
+    assert_equal "Bob will do it: Clean the toilet", flash[:notice], "an old page says who has it, not that you took it"
     post assign_household_chore_path(chore), params: { assignee_id: "" }
-    assert_equal "Now up for grabs", flash[:notice]
+    assert_equal "Up for grabs: Clean the toilet", flash[:notice]
+    post assign_household_chore_path(chore), params: { assignee_id: users(:alice).id }
+    assert_equal "You'll do it: Clean the toilet", flash[:notice], "given from the menu it stays yours"
+    once = Chore.create!(home: homes(:ours), title: "Buy stamps", area: "Admin")
+    post claim_household_chore_path(once)
+    assert_equal "You'll do it: Buy stamps", flash[:notice]
     follow_redirect!
-    assert_select ".hh-flash--notice", text: "Now up for grabs"
+    assert_select ".hh-flash--notice", text: "You'll do it: Buy stamps"
     assert_select "#hh-live[role=status][data-turbo-permanent]", text: ""
   end
 

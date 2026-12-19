@@ -197,9 +197,15 @@ class Household::ChoresController < Household::BaseController
     @chore = Chore.visible_to(current_user).find(params[:id])
   end
 
-  # Who has the chore now, also when the tap changed nothing.
+  # Who does which chore now, also when the tap changed nothing. "I'll do it" on
+  # a repeating chore counts for one round (see Chore#taken).
   def owner_notice
-    @chore.assignee ? "Now with #{@chore.assignee.display_name}" : "Now up for grabs"
+    who = if @chore.assignee.nil? then "Up for grabs"
+    elsif @chore.assignee != current_user then "#{@chore.assignee.display_name} will do it"
+    elsif @chore.repeating? && @chore.taken then "You'll do it this time"
+    else "You'll do it"
+    end
+    "#{who}: #{@chore.title}"
   end
 
   # The Someday section is closed and at the end of the board: say where a chore
