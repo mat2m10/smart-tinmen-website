@@ -316,6 +316,15 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_difference(-> { Chore.count }) { post household_chores_path, params: { chore: form } }
   end
 
+  test "adding a repeating chore again after ticking the first one off adds it" do
+    sign_in("alice@example.com")
+    form = { title: "Water the plants", area: "Cleaning", due_on: Date.current + 7, repeat_unit: "week", repeat_every: 1, effort: 1 }
+    post household_chores_path, params: { chore: form }
+    # Ticked today, so its next date is the one in the form again.
+    Chore.find_by!(title: "Water the plants").complete!(users(:alice))
+    assert_difference(-> { Chore.count }) { post household_chores_path, params: { chore: form } }
+  end
+
   test "invalid input re-renders the form" do
     sign_in("alice@example.com")
     post household_chores_path, params: { chore: { title: "", area: "Cleaning", due_on: Date.current } }

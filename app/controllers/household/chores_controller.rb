@@ -124,9 +124,7 @@ class Household::ChoresController < Household::BaseController
       @chore.update!(assignee: assignee)
       Event.log!(assignee ? "chore_assigned" : "chore_released", user: current_user, chore: @chore,
                  summary: assignee && "#{@chore.title} (to #{assignee.display_name})")
-      if assignee && assignee != current_user
-        HouseholdPushJob.perform_later([ assignee.id ], "#{current_user.display_name} gave you “#{@chore.title}”", "", household_root_path)
-      end
+      notify_new_owner
     end
     redirect_to household_root_path(show: filter_param), notice: owner_notice, status: :see_other
   end
@@ -148,10 +146,11 @@ class Household::ChoresController < Household::BaseController
   end
 
   # The same form sent again: every field equal, not only the title, so the same
-  # task for another day or person is still added.
+  # task for another day or person is still added. So is a repeating chore that
+  # was ticked in the meantime: that one has left the board.
   def just_added?(chore)
     same = chore.attributes.slice(*FORM_FIELDS.map(&:to_s), "home_id", "created_by_id")
-    Chore.pending.where(same).exists?(created_at: DOUBLE_TAP.ago..)
+    Chore.pending.where(same).where.missing(:completions).exists?(created_at: DOUBLE_TAP.ago..)
   end
 
   # One plain sentence, no body: "Sam emptied the dishwasher". Personal
@@ -161,8 +160,7 @@ class Household::ChoresController < Household::BaseController
     HouseholdPushJob.perform_later(ids, sentence, "", household_root_path) if ids.any?
   end
 
-  # The form can hand a chore over too: its new owner gets the same sentence
-  # as from the avatar menu.
+  # Whoever is given a chore hears about it, from the menu or from the form.
   def notify_new_owner
     owner = @chore.assignee
     return if owner.nil? || owner == current_user || @chore.personal
