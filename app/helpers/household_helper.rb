@@ -31,11 +31,4 @@ module HouseholdHelper
     tag.span(content, class: [ "hh-avatar", ("hh-avatar--small" if small), ("hh-avatar--photo" if user&.photo?) ], style: person_style(user),
              title: title, aria: { hidden: (true unless title) })
   end
-
-  def claim_label(chore)
-    if chore.assignee == current_user then "Drop"
-    elsif chore.assignee then "Take over"
-    else "I'll do it"
-    end
-  end
 end

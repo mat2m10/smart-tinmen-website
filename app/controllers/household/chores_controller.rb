@@ -86,13 +86,18 @@ class Household::ChoresController < Household::BaseController
     redirect_to household_root_path(show: filter_param), notice: notice, status: :see_other
   end
 
-  # Take the chore, or let it go again if it is already yours. A personal
-  # chore always stays with its owner.
+  # Take a chore that is up for grabs. It only ever takes: with an owner
+  # already there (a double tap, an old page) nothing changes. Giving a chore
+  # away or letting it go is done from the menu, see assign.
   def claim
     return redirect_to(household_root_path(show: filter_param), status: :see_other) if @chore.personal
 
-    @chore.update!(assignee: @chore.assignee == current_user ? nil : current_user)
-    Event.log!(@chore.assignee ? "chore_claimed" : "chore_released", user: current_user, chore: @chore)
+    @chore.with_lock do
+      next if @chore.assignee_id
+
+      @chore.update!(assignee: current_user)
+      Event.log!("chore_claimed", user: current_user, chore: @chore)
+    end
     redirect_to household_root_path(show: filter_param), status: :see_other
   end
 

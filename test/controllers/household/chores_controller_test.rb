@@ -71,8 +71,6 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
 
     post claim_household_chore_path(chore)
     assert_equal users(:alice), chore.reload.assignee
-    post claim_household_chore_path(chore)
-    assert_nil chore.reload.assignee
 
     assert_difference -> { Completion.count } do
       post complete_household_chore_path(chore)
@@ -171,6 +169,32 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     sign_in("alice@example.com")
     get household_root_path
     assert_select ".hh-chore--assigned[style*='#3F8F5A'] .hh-chore-title", text: "Find a GP"
+  end
+
+  test "I'll do it only takes a free chore: a second tap or the other person changes nothing" do
+    chore = chores(:toilet)
+    sign_in("alice@example.com")
+    assert_difference -> { Event.where(action: "chore_claimed").count }, 1 do
+      2.times { post claim_household_chore_path(chore) }
+      sign_in("bob@example.com")
+      post claim_household_chore_path(chore)
+    end
+    assert_equal users(:alice), chore.reload.assignee
+    assert_equal 0, Event.where(action: "chore_released").count
+  end
+
+  test "the row offers I'll do it when free, Hand over when mine, and no text button when it is the other's" do
+    free, mine, theirs = chores(:toilet), chores(:rent), chores(:gp)
+    mine.update!(assignee: users(:alice))
+    sign_in("alice@example.com")
+    get household_root_path
+    labels = [ free, mine, theirs ].map do |chore|
+      row = css_select("li.hh-swipe").find { |li| li.at_css("#assign-#{chore.id}") }
+      row.css(".hh-chore-actions .hh-btn--text").map { |button| button.text.strip }
+    end
+    assert_equal [ [ "I'll do it" ], [ "Hand over" ], [] ], labels
+    assert_select "button[type=button][popovertarget=?]", "assign-#{mine.id}", text: "Hand over"
+    assert_select "#assign-#{mine.id} .hh-popover-title", text: "Who will do “Pay the rent”?"
   end
 
   test "the avatar menu gives a chore to the other member, who gets a push" do
