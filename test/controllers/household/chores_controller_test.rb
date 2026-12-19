@@ -145,6 +145,27 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_select ".hh-group--personal", count: 0
   end
 
+  test "the board shows today first and overdue below this week" do
+    Chore.delete_all
+    { "Late" => -3, "Now" => 0, "Soon" => 2, "Far" => 20 }.each do |title, days|
+      homes(:ours).chores.create!(title: title, area: "Admin", due_on: Date.current + days)
+    end
+    sign_in("alice@example.com")
+    get household_root_path
+    assert_equal [ "Today", "This week", "Overdue", "Later" ], css_select(".hh-group h2").map { |h2| h2.text.strip.sub(/\s+\d+\z/, "") }
+    assert_equal %w[Now Soon Late Far], css_select(".hh-chore-title").map(&:text)
+  end
+
+  test "personal chores follow the same order, so one due today comes before an overdue one" do
+    Chore.delete_all
+    { "Late" => -3, "Older" => -9, "Now" => 0, "Soon" => 2, "Far" => 20 }.each do |title, days|
+      homes(:ours).chores.create!(title: title, area: "Admin", due_on: Date.current + days, personal: true, assignee: users(:alice))
+    end
+    sign_in("alice@example.com")
+    get household_root_path
+    assert_equal %w[Now Soon Older Late Far], css_select(".hh-group--personal .hh-chore-title").map(&:text)
+  end
+
   test "a chore wears its assignee's colour" do
     users(:bob).update!(color: "#3F8F5A")
     sign_in("alice@example.com")
