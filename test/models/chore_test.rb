@@ -32,6 +32,27 @@ class ChoreTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 12, 25), chore.reload.due_on
   end
 
+  test "ticking yesterday's round of a fixed schedule late leaves today's on the board" do
+    chore = Chore.create!(home: homes(:ours), title: "Walk the dog", area: "Kids", due_on: Date.new(2026, 11, 24), repeat_unit: "weekday", fixed_schedule: true)
+    wednesday = Date.new(2026, 11, 25)
+    chore.complete!(users(:alice), on: wednesday)
+    assert_equal wednesday, chore.reload.due_on
+    assert_not chore.resting?(wednesday)
+    chore.complete!(users(:alice), on: wednesday)
+    assert_equal Date.new(2026, 11, 26), chore.reload.due_on
+  end
+
+  test "a fixed schedule always moves on when ticked early or on the day" do
+    { "day" => Date.new(2026, 11, 25), "weekday" => Date.new(2026, 11, 25), "week" => Date.new(2026, 12, 1),
+      "month" => Date.new(2026, 12, 24), "year" => Date.new(2027, 11, 24) }.each do |unit, next_round|
+      [ 0, 1, 40 ].each do |days_early|
+        due = Date.new(2026, 11, 24)
+        chore = Chore.new(due_on: due, repeat_unit: unit, fixed_schedule: true)
+        assert_equal next_round, chore.next_due_after(due - days_early), "#{unit}, #{days_early} days early"
+      end
+    end
+  end
+
   test "a one-off chore is closed when done" do
     chore = chores(:gp)
     chore.complete!(users(:alice))
