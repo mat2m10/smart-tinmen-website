@@ -1,5 +1,6 @@
 class Household::ChoresController < Household::BaseController
-  BUCKETS = { overdue: "Overdue", today: "Today", week: "This week", later: "Later" }.freeze
+  # The sections of the board, top to bottom: today first, old chores below this week.
+  BUCKETS = { today: "Today", week: "This week", overdue: "Overdue", later: "Later" }.freeze
 
   FORM_FIELDS = %i[title notes area room due_on due_time repeat_unit repeat_every fixed_schedule effort planning assignee_id personal].freeze
   DOUBLE_TAP = 2.minutes
@@ -11,8 +12,9 @@ class Household::ChoresController < Household::BaseController
     chores = Chore.visible_to(current_user).pending.includes(:assignee, :completions, :remarks).order(:due_on, :title)
     chores = chores.where(assignee: current_user) if @filter == "mine"
     chores = chores.where(assignee_id: nil) if @filter == "free"
-    # Your personal chores get their own section at the top, whatever their date.
-    @personal, shared = chores.reject(&:resting?).partition(&:personal)
+    # Your personal chores get their own section at the top, in the same order as the board.
+    personal, shared = chores.reject(&:resting?).partition(&:personal)
+    @personal = personal.group_by(&:bucket).values_at(*BUCKETS.keys).compact.flatten
     @buckets = shared.group_by(&:bucket)
 
     # The balance compares shared work only; personal chores count for no one.
@@ -97,14 +99,19 @@ class Household::ChoresController < Household::BaseController
     redirect_to household_root_path(show: filter_param), notice: notice, status: :see_other
   end
 
-  # Take the chore, or let it go again if it is already yours. A personal
-  # chore always stays with its owner.
+  # Take a chore that is up for grabs. It only ever takes: with an owner
+  # already there (a double tap, an old page) nothing changes. Giving a chore
+  # away or letting it go is done from the menu, see assign.
   def claim
     return redirect_to(household_root_path(show: filter_param), status: :see_other) if @chore.personal
 
-    @chore.update!(assignee: @chore.assignee == current_user ? nil : current_user)
-    Event.log!(@chore.assignee ? "chore_claimed" : "chore_released", user: current_user, chore: @chore)
-    redirect_to household_root_path(show: filter_param), status: :see_other
+    @chore.with_lock do
+      next if @chore.assignee_id
+
+      @chore.update!(assignee: current_user)
+      Event.log!("chore_claimed", user: current_user, chore: @chore)
+    end
+    redirect_to household_root_path(show: filter_param), notice: owner_notice, status: :see_other
   end
 
   # Give the chore to someone (or back to "up for grabs") from the avatar menu.
@@ -121,13 +128,18 @@ class Household::ChoresController < Household::BaseController
         HouseholdPushJob.perform_later([ assignee.id ], "#{current_user.display_name} gave you “#{@chore.title}”", "", household_root_path)
       end
     end
-    redirect_to household_root_path(show: filter_param), status: :see_other
+    redirect_to household_root_path(show: filter_param), notice: owner_notice, status: :see_other
   end
 
   private
 
   def set_chore
     @chore = Chore.visible_to(current_user).find(params[:id])
+  end
+
+  # Who has the chore now, also when the tap changed nothing.
+  def owner_notice
+    @chore.assignee ? "Now with #{@chore.assignee.display_name}" : "Now up for grabs"
   end
 
   def load_notes

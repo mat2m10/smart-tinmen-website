@@ -48,6 +48,8 @@ class Household::ListsControllerTest < ActionDispatch::IntegrationTest
     sign_in("alice@example.com")
     post household_list_items_path(list), params: { list_item: { body: "Milk\n\n  Eggs  \n" } }
     assert_equal [ "Milk", "Eggs" ], list.items.map(&:body)
+    assert_redirected_to household_list_path(list)
+    assert_equal "Added: 2 items", flash[:notice]
     assert_equal [ users(:alice) ], list.items.map(&:added_by).uniq
 
     sign_in("bob@example.com")
@@ -74,6 +76,16 @@ class Household::ListsControllerTest < ActionDispatch::IntegrationTest
 
     delete household_list_item_path(list, list.items.first)
     assert_empty list.items.reload
+  end
+
+  test "only ticked items have a cross to remove them" do
+    list = homes(:ours).lists.create!(name: "Groceries")
+    list.items.create!(body: "Milk")
+    list.items.create!(body: "Eggs", checked_at: Time.current)
+    sign_in("alice@example.com")
+    get household_list_path(list)
+    assert_select "button[aria-label='Remove Milk']", count: 0
+    assert_select ".hh-items--ticked button[aria-label='Remove Eggs']", count: 1
   end
 
   test "an empty item is refused" do

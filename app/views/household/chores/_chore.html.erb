@@ -23,11 +23,11 @@
         <%= avatar(chore.assignee, small: true) %>
       <% else %>
         <%# Tapping who has it opens a small menu to give it to someone else (the browser's popover: no JS, tap outside closes it). %>
-        <button type="button" class="hh-assign-btn" popovertarget="assign-<%= chore.id %>" aria-label="Who does this? Now: <%= chore.assignee&.display_name || "up for grabs" %>">
+        <button type="button" class="hh-assign-btn" popovertarget="assign-<%= chore.id %>" aria-label="Who will do this? Now: <%= chore.assignee&.display_name || "up for grabs" %>">
           <% if chore.assignee %><%= avatar(chore.assignee, small: true, title: nil) %><% else %><span class="hh-free">Up for grabs</span><% end %>
         </button>
         <div id="assign-<%= chore.id %>" popover class="hh-popover">
-          <p class="hh-popover-title">Who does “<%= chore.title %>”?</p>
+          <p class="hh-popover-title">Who will do “<%= chore.title %>”?</p>
           <% @users.each do |user| %>
             <%= button_to assign_household_chore_path(chore, show: @filter), params: { assignee_id: user.id }, class: "hh-popover-item", aria: { current: (chore.assignee == user ? "true" : nil) } do %>
               <%= avatar(user, small: true, title: nil) %><%= user == current_user ? "Me (#{user.display_name})" : user.display_name %>
@@ -38,8 +38,10 @@
           <% end %>
         </div>
       <% end %>
-      <% unless chore.personal %>
-        <%= button_to claim_label(chore), claim_household_chore_path(chore, show: @filter), class: "hh-btn hh-btn--text" %>
+      <% if chore.assignee.nil? %>
+        <%= button_to "I'll do it", claim_household_chore_path(chore, show: @filter), class: "hh-btn hh-btn--text" %>
+      <% elsif chore.assignee == current_user && !chore.personal %>
+        <button type="button" class="hh-btn hh-btn--text" popovertarget="assign-<%= chore.id %>">Hand over</button>
       <% end %>
       <%= button_to complete_household_chore_path(chore, show: @filter), params: { seen: chore.completions.size }, class: "hh-btn hh-btn--tonal" do %><span class="ms" aria-hidden="true">check</span>Done<% end %>
     </div>

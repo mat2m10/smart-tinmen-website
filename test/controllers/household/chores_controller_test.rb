@@ -71,8 +71,6 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
 
     post claim_household_chore_path(chore)
     assert_equal users(:alice), chore.reload.assignee
-    post claim_household_chore_path(chore)
-    assert_nil chore.reload.assignee
 
     assert_difference -> { Completion.count } do
       post complete_household_chore_path(chore)
@@ -145,11 +143,58 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_select ".hh-group--personal", count: 0
   end
 
+  test "the board shows today first and overdue below this week" do
+    Chore.delete_all
+    { "Late" => -3, "Now" => 0, "Soon" => 2, "Far" => 20 }.each do |title, days|
+      homes(:ours).chores.create!(title: title, area: "Admin", due_on: Date.current + days)
+    end
+    sign_in("alice@example.com")
+    get household_root_path
+    assert_equal [ "Today", "This week", "Overdue", "Later" ], css_select(".hh-group h2").map { |h2| h2.text.strip.sub(/\s+\d+\z/, "") }
+    assert_equal %w[Now Soon Late Far], css_select(".hh-chore-title").map(&:text)
+  end
+
+  test "personal chores follow the same order, so one due today comes before an overdue one" do
+    Chore.delete_all
+    { "Late" => -3, "Older" => -9, "Now" => 0, "Soon" => 2, "Far" => 20 }.each do |title, days|
+      homes(:ours).chores.create!(title: title, area: "Admin", due_on: Date.current + days, personal: true, assignee: users(:alice))
+    end
+    sign_in("alice@example.com")
+    get household_root_path
+    assert_equal %w[Now Soon Older Late Far], css_select(".hh-group--personal .hh-chore-title").map(&:text)
+  end
+
   test "a chore wears its assignee's colour" do
     users(:bob).update!(color: "#3F8F5A")
     sign_in("alice@example.com")
     get household_root_path
     assert_select ".hh-chore--assigned[style*='#3F8F5A'] .hh-chore-title", text: "Find a GP"
+  end
+
+  test "I'll do it only takes a free chore: a second tap or the other person changes nothing" do
+    chore = chores(:toilet)
+    sign_in("alice@example.com")
+    assert_difference -> { Event.where(action: "chore_claimed").count }, 1 do
+      2.times { post claim_household_chore_path(chore) }
+      sign_in("bob@example.com")
+      post claim_household_chore_path(chore)
+    end
+    assert_equal users(:alice), chore.reload.assignee
+    assert_equal 0, Event.where(action: "chore_released").count
+  end
+
+  test "the row offers I'll do it when free, Hand over when mine, and no text button when it is the other's" do
+    free, mine, theirs = chores(:toilet), chores(:rent), chores(:gp)
+    mine.update!(assignee: users(:alice))
+    sign_in("alice@example.com")
+    get household_root_path
+    labels = [ free, mine, theirs ].map do |chore|
+      row = css_select("li.hh-swipe").find { |li| li.at_css("#assign-#{chore.id}") }
+      row.css(".hh-chore-actions .hh-btn--text").map { |button| button.text.strip }
+    end
+    assert_equal [ [ "I'll do it" ], [ "Hand over" ], [] ], labels
+    assert_select "button[type=button][popovertarget=?]", "assign-#{mine.id}", text: "Hand over"
+    assert_select "#assign-#{mine.id} .hh-popover-title", text: "Who will do “Pay the rent”?"
   end
 
   test "the avatar menu gives a chore to the other member, who gets a push" do
@@ -166,6 +211,23 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
 
     assert_no_enqueued_jobs(only: HouseholdPushJob) { post assign_household_chore_path(chore), params: { assignee_id: "" } }
     assert_nil chore.reload.assignee
+  end
+
+  test "taking, giving and releasing each say who has the chore now" do
+    users(:bob).update!(nickname: "Bob")
+    chore = chores(:toilet)
+    sign_in("alice@example.com")
+    post claim_household_chore_path(chore)
+    assert_equal "Now with #{users(:alice).reload.display_name}", flash[:notice]
+    post assign_household_chore_path(chore), params: { assignee_id: users(:bob).id }
+    assert_equal "Now with Bob", flash[:notice]
+    post claim_household_chore_path(chore)
+    assert_equal "Now with Bob", flash[:notice], "an old page says who has it, not that you took it"
+    post assign_household_chore_path(chore), params: { assignee_id: "" }
+    assert_equal "Now up for grabs", flash[:notice]
+    follow_redirect!
+    assert_select ".hh-flash--notice", text: "Now up for grabs"
+    assert_select "#hh-live[role=status][data-turbo-permanent]", text: ""
   end
 
   test "adding a chore for someone tells them it is theirs, and the rest that it was added" do

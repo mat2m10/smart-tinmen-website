@@ -34,7 +34,7 @@
     </div>
   </div>
 
-  <%= f.label :assignee_id, "Owner" %>
+  <%= f.label :assignee_id, "Who will do it" %>
   <%= f.select :assignee_id, current_user.home.users.order(:name, :email).map { |u| [ u.display_name, u.id ] }, include_blank: "Up for grabs" %>
   <label class="hh-check"><%= f.check_box :personal %> Personal: only for me, the others don't see it</label>
 
