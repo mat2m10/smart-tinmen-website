@@ -14,8 +14,8 @@ class Household::MorningReminderOverlapTest < ActiveSupport::TestCase
     @sent = sent = Queue.new
     @original = WebPush.method(:payload_send)
     WebPush.define_singleton_method(:payload_send) { |**args| sent << args[:endpoint] }
-    users(:alice).update_columns(morning_reminder: true, last_reminded_on: nil)
     users(:alice).push_subscriptions.create!(endpoint: "https://push.example.com/overlap", p256dh: "p", auth: "a")
+    users(:alice).update_columns(morning_reminder: true, last_reminded_on: nil)
   end
 
   teardown do

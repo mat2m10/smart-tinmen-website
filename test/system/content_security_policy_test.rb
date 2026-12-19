@@ -46,7 +46,7 @@ class ContentSecurityPolicyTest < ApplicationSystemTestCase
 
     visit "/auth/google_oauth2/callback"
     assert_selector ".hh-appbar"
-    assert_selector "body[data-controller='badge']"
+    assert_selector "body[data-controller~='badge']"
     [ household_agenda_url, household_notes_url, household_lists_url, household_completions_url, household_profile_url, household_root_url ].each do |url|
       visit url
       assert_selector ".hh-page"

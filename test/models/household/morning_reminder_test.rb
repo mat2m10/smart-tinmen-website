@@ -14,8 +14,8 @@ class Household::MorningReminderTest < ActiveSupport::TestCase
 
     Chore.delete_all
     [ users(:alice), users(:bob) ].each do |user|
-      user.update_columns(morning_reminder: true)
       user.push_subscriptions.create!(endpoint: "https://push.example.com/#{user.name}", p256dh: "p", auth: "a")
+      user.update_columns(morning_reminder: true)
     end
     @day = Date.new(2027, 1, 12)
   end
@@ -84,6 +84,16 @@ class Household::MorningReminderTest < ActiveSupport::TestCase
     assert_empty @sent
   end
 
+  test "a missed weekday round does not silence the next one, and stays quiet on a day without a round" do
+    chore("School run", due_on: Date.new(2026, 11, 24), repeat_unit: "weekday")
+    chore("Missed once", due_on: Date.new(2026, 11, 24))
+    { Date.new(2026, 11, 25) => 2, Date.new(2026, 11, 28) => 0, Date.new(2026, 11, 30) => 2 }.each do |day, people|
+      User.update_all(last_reminded_on: nil)
+      assert_equal people, run_at(Time.zone.local(day.year, day.month, day.day, 8)), day
+    end
+    assert_equal [ "School run (up for grabs)" ], @sent.map { |_, message| message["options"]["body"] }.uniq
+  end
+
   test "a chore counts only while it has a date" do
     chore("No date", due_on: nil)
     dated = chore("Had a date")
@@ -123,6 +133,34 @@ class Household::MorningReminderTest < ActiveSupport::TestCase
     assert message_for(users(:alice))
     @sent.clear
     assert_equal 2, run_at(morning + 1.day)
+  end
+
+  test "a first phone registered during the day starts the next morning, a second one changes nothing" do
+    chore("Water the plants")
+    chore("Water them again", due_on: @day + 1)
+    users(:bob).push_subscriptions.delete_all
+    travel_to(morning(9)) do
+      [ users(:alice), users(:bob) ].each { |user| user.push_subscriptions.create!(endpoint: "https://push.example.com/new/#{user.name}", p256dh: "p", auth: "a") }
+    end
+    assert_equal 1, run_at(morning(9, 1))
+    assert_equal [ users(:alice).name ] * 2, @sent.map { |endpoint, _| endpoint.split("/").last }
+    assert_equal 2, run_at(morning + 1.day)
+  end
+
+  test "a first phone registered before 8 gets that day's reminder" do
+    chore("Water the plants")
+    PushSubscription.delete_all
+    travel_to(morning(7)) { users(:bob).push_subscriptions.create!(endpoint: "https://push.example.com/Bob", p256dh: "p", auth: "a") }
+    assert_equal 1, run_at(morning)
+  end
+
+  test "the reminder waits less long for a phone that is off than other messages" do
+    chore("Water the plants")
+    ttls = []
+    WebPush.define_singleton_method(:payload_send) { |**args| ttls << args[:ttl] }
+    run_at(morning)
+    PushSubscription.notify(User.where(id: users(:alice)), title: "Hi", body: "there")
+    assert_equal [ 3.hours.to_i, 3.hours.to_i, 12.hours.to_i ], ttls
   end
 
   test "a long day is cut short" do

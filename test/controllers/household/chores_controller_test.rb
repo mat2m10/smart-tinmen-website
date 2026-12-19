@@ -446,6 +446,20 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ nil, 1 ], [ chore.reload.assignee, chore.completions.count ]
   end
 
+  test "Just me is refused for a chore someone else has done, and the balance stays" do
+    chore = chores(:toilet)
+    chore.complete!(users(:bob))
+    sign_in("alice@example.com")
+    [ { who: "just_me" }, { personal: "1" } ].each do |answer| # the form, and a page from before it
+      patch household_chore_path(chore), params: { chore: answer }
+      assert_response :unprocessable_entity
+      assert_match "Someone else has done this one, so it stays shared.", response.body
+      assert_not chore.reload.personal
+    end
+    get household_root_path
+    assert_select ".hh-bar-value", /\A1 point\b/
+  end
+
   test "invalid input re-renders the form" do
     sign_in("alice@example.com")
     post household_chores_path, params: { chore: { title: "", area: "Cleaning", due_on: Date.current } }

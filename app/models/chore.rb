@@ -40,6 +40,7 @@ class Chore < ApplicationRecord
   validate :assignee_lives_here
   # A personal chore belongs to one person and only they see it.
   validates :assignee, presence: { message: "is needed for a personal task" }, if: :personal
+  validate :stays_shared_with_others_work, if: -> { persisted? && personal && personal_changed? && assignee_id }
   # Optional time of day ("14:30") for appointments; without it a chore is all-day.
   validates :due_time, format: { with: /\A([01]\d|2[0-3]):[0-5]\d\z/ }, allow_nil: true
 
@@ -144,12 +145,13 @@ class Chore < ApplicationRecord
     end
   end
 
-  # Fixed schedules keep their calendar rhythm (rent on the 25th); the others
-  # restart from the day the chore was done (clean the shower a week later).
+  # Fixed schedules keep their calendar rhythm (rent on the 25th), and so do
+  # weekdays, whatever the box says. The others restart from the day the chore
+  # was done (clean the shower a week later).
   # A round that falls on the day of a late tick stays on the board: the tick
   # was for the earlier one.
   def next_due_after(on)
-    return advance(on) unless fixed_schedule
+    return advance(on) unless fixed_schedule || repeat_unit == "weekday"
 
     date = advance(due_on)
     date = advance(date) while date < on
@@ -172,10 +174,20 @@ class Chore < ApplicationRecord
     dates
   end
 
+  # Whether a round falls on this day, also when an earlier one was missed: that
+  # must not hide today's. Only where the rounds are days on the calendar (daily,
+  # weekdays, a fixed schedule); the others stay overdue until they are done.
+  # The board, the agenda and the morning reminder all follow this.
+  def due_today?(today = Date.current)
+    return false if due_on.nil? || due_on > today
+
+    due_on == today || ((fixed_schedule || repeat_unit.in?(%w[day weekday])) && occurrences(today..today).any?)
+  end
+
   def bucket(today = Date.current)
     if due_on.nil? then :someday
+    elsif due_today?(today) then :today
     elsif due_on < today then :overdue
-    elsif due_on == today then :today
     elsif due_on <= today + 6 then :week
     else :later
     end
@@ -220,6 +232,14 @@ class Chore < ApplicationRecord
 
   def assignee_lives_here
     errors.add(:assignee, "is not in this household") if assignee && assignee.home_id != home_id
+  end
+
+  # A personal chore's ticks count for no one and go when it is deleted, so
+  # what someone else did on it would disappear.
+  def stays_shared_with_others_work
+    return if completions.where.not(user_id: assignee_id).or(completions.where(user_id: nil)).none?
+
+    errors.add(:personal, "Someone else has done this one, so it stays shared. Add a new private task instead.")
   end
 
   def sync_calendar

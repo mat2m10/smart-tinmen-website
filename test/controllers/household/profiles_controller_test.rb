@@ -41,7 +41,7 @@ class Household::ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select "button", "Turn on the reminder"
 
     patch household_profile_path, params: { user: { morning_reminder: "true" } }
-    assert_equal "Morning reminder is on", flash[:notice]
+    assert_equal "Morning reminder is on, but it can't reach you yet: turn on notifications on your phone too", flash[:notice]
     assert users(:alice).reload.morning_reminder
     assert_not users(:bob).reload.morning_reminder
     get household_profile_path
@@ -52,6 +52,16 @@ class Household::ProfilesControllerTest < ActionDispatch::IntegrationTest
     patch household_profile_path, params: { user: { morning_reminder: "false" } }
     assert_equal "Morning reminder is off", flash[:notice]
     assert_not users(:alice).reload.morning_reminder
+    patch household_profile_path, params: { user: { morning_reminder: "" } }
+    assert_redirected_to household_profile_path
+    assert_not users(:alice).reload.morning_reminder
+  end
+
+  test "with a phone registered the reminder is simply on" do
+    users(:alice).push_subscriptions.create!(endpoint: "https://push.example.com/a", p256dh: "p", auth: "a")
+    sign_in("alice@example.com")
+    patch household_profile_path, params: { user: { morning_reminder: "true" } }
+    assert_equal "Morning reminder is on", flash[:notice]
   end
 
   test "with reminders switched off for the site, Profile does not offer them" do

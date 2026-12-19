@@ -12,6 +12,9 @@ module SmartTinmenWebsite
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
 
+    # Lets config/locales/en.yml leave the field name out of an error message.
+    config.active_model.i18n_customize_full_message = true
+
     # The site uses no Active Storage uploads, so no image variants are generated.
     config.active_storage.variant_processor = :disabled
 

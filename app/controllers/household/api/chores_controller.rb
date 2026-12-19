@@ -44,6 +44,7 @@ class Household::Api::ChoresController < Household::Api::BaseController
     if attrs.key?("assignee_email")
       email = attrs.delete("assignee_email")
       chore.assignee = email.present? ? @home.users.find_by(email: email.strip.downcase) : nil
+      chore.taken = false # named here means for every round, also when they had taken it
       return render json: { errors: [ "Unknown assignee_email" ] }, status: :unprocessable_entity if email.present? && chore.assignee.nil?
     end
 
