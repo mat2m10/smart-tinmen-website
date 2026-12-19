@@ -1,11 +1,13 @@
 <% content_for :title, @list.name %>
+<%# Without this a later visit would show the cached page first, and open the keyboard again. %>
+<% turbo_exempts_page_from_cache if flash[:adding] %>
 <% to_get, ticked = @items %>
 <p><%= link_to household_lists_path, class: "hh-btn hh-btn--text hh-back" do %><span class="ms" aria-hidden="true">chevron_left</span>All lists<% end %></p>
 <h1 class="hh-title"><%= @list.name %></h1>
 
 <%= form_with url: household_list_items_path(@list), scope: :list_item, class: "hh-card hh-additem" do |f| %>
   <%= f.label :body, "Add to #{@list.name}", class: "hh-visually-hidden" %>
-  <%= f.text_field :body, placeholder: "Add something…", maxlength: 200, required: true, autofocus: params[:adding].present?, autocomplete: "off" %>
+  <%= f.text_field :body, placeholder: "Add something…", maxlength: 200, required: true, autofocus: flash[:adding].present?, autocomplete: "off" %>
   <%= f.button class: "hh-btn hh-btn--tonal", aria: { label: "Add" } do %><span class="ms" aria-hidden="true">add</span>Add<% end %>
 <% end %>
 

@@ -48,6 +48,8 @@ class Household::ListsControllerTest < ActionDispatch::IntegrationTest
     sign_in("alice@example.com")
     post household_list_items_path(list), params: { list_item: { body: "Milk\n\n  Eggs  \n" } }
     assert_equal [ "Milk", "Eggs" ], list.items.map(&:body)
+    assert_redirected_to household_list_path(list)
+    assert_equal "Added: 2 items", flash[:notice]
     assert_equal [ users(:alice) ], list.items.map(&:added_by).uniq
 
     sign_in("bob@example.com")

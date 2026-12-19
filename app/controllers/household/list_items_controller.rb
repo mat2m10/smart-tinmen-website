@@ -9,7 +9,10 @@ class Household::ListItemsController < Household::BaseController
     if items.any? && items.all?(&:valid?)
       ListItem.transaction { items.each(&:save!) }
       # Keeps the keyboard up to add the next thing; opening or ticking does not.
-      redirect_to household_list_path(@list, adding: 1), status: :see_other
+      # In the flash, not the address: Turbo keeps the scroll position only
+      # when the next tap comes back to the same address.
+      flash[:adding] = true
+      redirect_to household_list_path(@list), notice: "Added: #{items.one? ? items.first.body : "#{items.size} items"}", status: :see_other
     else
       problem = items.flat_map { |item| item.errors.full_messages }.first || "Type something to add"
       redirect_to household_list_path(@list), alert: problem, status: :see_other
