@@ -318,6 +318,11 @@ body.hh {
   .hh .hh-signout { display: none; }
 }
 
+/* The smallest phones: all five tabs still fit beside the avatar. */
+@media (max-width: 359px) {
+  .hh .hh-nav a { padding: 8px 4px; }
+}
+
 /* ---------- Front page: notes and notifications ---------- */
 .hh .hh-front-notes { margin-bottom: 12px; }
 .hh .hh-front-notes summary {

@@ -49,6 +49,15 @@ class HouseholdBoardTest < ApplicationSystemTestCase
     assert_operator edges(".hh-balance").last, :<=, edges(".hh-flash")[1]
   end
 
+  test "all five tabs fit on the smallest phone" do
+    [ 375, 360, 359, 320 ].each do |width|
+      phone(width, 640)
+      visit household_root_url
+      cut = page.evaluate_script("(nav => nav.scrollWidth - nav.clientWidth)(document.querySelector('.hh-nav'))")
+      assert_equal 0, cut, "a tab is cut off at #{width} px"
+    end
+  end
+
   test "Hand over opens the menu, changes nothing itself, and the choice is confirmed" do
     @last.update!(assignee: users(:alice))
     visit household_root_url
