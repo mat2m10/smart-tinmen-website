@@ -53,6 +53,17 @@ class ChoreTest < ActiveSupport::TestCase
     end
   end
 
+  test "weekdays keep their rhythm without the fixed date box" do
+    tuesday, wednesday, thursday, friday, monday = [ 24, 25, 26, 27, 30 ].map { |day| Date.new(2026, 11, day) }
+    { [ tuesday, wednesday ] => wednesday, [ friday, thursday ] => monday, [ wednesday, wednesday ] => thursday }.each do |(due, ticked), next_round|
+      chore = Chore.create!(home: homes(:ours), title: "Walk the dog", area: "Kids", due_on: due, repeat_unit: "weekday")
+      chore.complete!(users(:alice), on: ticked)
+      assert_equal next_round, chore.reload.due_on, "due #{due}, ticked #{ticked}"
+    end
+    daily = Chore.new(due_on: tuesday, repeat_unit: "day")
+    assert_equal thursday, daily.next_due_after(wednesday)
+  end
+
   test "a one-off chore is closed when done" do
     chore = chores(:gp)
     chore.complete!(users(:alice))
