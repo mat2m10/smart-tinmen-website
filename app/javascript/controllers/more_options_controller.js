@@ -2,9 +2,10 @@ import { Controller } from "@hotwired/stimulus"
 
 // The folded part of the chore form. The browser can't point at a wrong field
 // inside closed details (it then silently refuses to send), so open them first.
-// What only matters for a repeating chore is hidden, and not sent, for "Once".
+// What only matters for a repeating chore is hidden, and not sent, for "Once";
+// "Weekdays" needs no fixed date.
 export default class extends Controller {
-  static targets = ["details", "repeat", "repeating"]
+  static targets = ["details", "repeat", "repeating", "fixed"]
 
   connect() {
     this.sync()
@@ -15,8 +16,12 @@ export default class extends Controller {
   }
 
   sync() {
-    const once = this.repeatTarget.value === "none"
-    this.repeatingTarget.hidden = once
-    this.repeatingTarget.disabled = once
+    this.toggle(this.repeatingTarget, this.repeatTarget.value !== "none")
+    this.toggle(this.fixedTarget, this.repeatTarget.value !== "weekday")
+  }
+
+  toggle(fieldset, shown) {
+    fieldset.hidden = !shown
+    fieldset.disabled = !shown
   }
 }

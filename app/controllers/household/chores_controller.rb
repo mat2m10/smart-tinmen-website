@@ -12,9 +12,10 @@ class Household::ChoresController < Household::BaseController
     chores = Chore.visible_to(current_user).pending.includes(:assignee, :completions, :remarks).order(:due_on, :title)
     chores = chores.where(assignee: current_user) if @filter == "mine"
     chores = chores.where(assignee_id: nil) if @filter == "free"
-    # Your personal chores get their own section at the top, in the same order as the board.
+    # Your personal chores get their own section at the top, in the same order as
+    # the board. What is not for this week folds away, so today stays near the top.
     personal, shared = chores.reject(&:resting?).partition(&:personal)
-    @personal = personal.group_by(&:bucket).values_at(*BUCKETS.keys).compact.flatten
+    @personal, @personal_rest = personal.group_by(&:bucket).values_at(*BUCKETS.keys).compact.flatten.partition { |chore| chore.bucket.in?(%i[today week]) }
     @buckets = shared.group_by(&:bucket)
 
     # The balance compares shared work only; personal chores count for no one.
@@ -23,7 +24,6 @@ class Household::ChoresController < Household::BaseController
     @users = current_user.home.users.order(:name, :email)
     @effort = recent.group(:user_id).sum(:effort)
     @planning = recent.where(planning: true).group(:user_id).count
-    @recently_done = Completion.visible_to(current_user).includes(:chore, :user).order(created_at: :desc).limit(8)
     @note = Note.new
   end
 
@@ -31,15 +31,19 @@ class Household::ChoresController < Household::BaseController
     @chore = Chore.new(area: params[:area].presence || "Home & repairs")
   end
 
-  # A double tap on Add sends the form twice. The second one, also when both
-  # arrive at once, gets the same answer but adds and announces nothing.
+  # "Add as done" (params[:done]) is for work you already did: the chore is added
+  # and ticked for you in one go, and the others only get the "done" message.
+  # A double tap on either button sends the form twice. The second one, also when
+  # both arrive at once, gets the same answer but adds and announces nothing.
   def create
     @chore = current_user.home.chores.new(chore_params.merge(created_by: current_user))
     @chore.assignee = current_user if @chore.personal
     return render(:new, status: :unprocessable_entity) unless @chore.valid?
 
+    return add_as_done if params[:done].present?
+
     added = Home.find(current_user.home_id).with_lock do
-      next false if just_added?(@chore)
+      next false if just_added(@chore)
 
       @chore.save!
       Event.log!("chore_added", user: current_user, chore: @chore)
@@ -64,7 +68,7 @@ class Household::ChoresController < Household::BaseController
         @chore.assignee = current_user
       else
         @chore.restore_attributes(%w[personal assignee_id])
-        @chore.errors.add(:base, "Only your own chores or ones up for grabs can be personal")
+        @chore.errors.add(:base, "Only your own chores or ones up for grabs can be private")
       end
     end
     if @chore.errors.empty? && @chore.save
@@ -169,13 +173,39 @@ class Household::ChoresController < Household::BaseController
 
   private
 
+  # Added with Add a moment ago and not ticked yet? Then that one is ticked.
+  def add_as_done
+    added = false
+    tick = Home.find(current_user.home_id).with_lock do
+      next just_done(@chore) if just_done(@chore)
+
+      if (twin = just_added(@chore))
+        @chore = twin
+      else
+        @chore.save!
+        Event.log!("chore_added", user: current_user, chore: @chore)
+      end
+      added = true
+      @chore.complete!(current_user).tap { Event.log!("chore_done", user: current_user, chore: @chore) }
+    end
+    notify_others(@chore.done_sentence(current_user.display_name)) if added
+    flash[:undo] = tick.id
+    redirect_to household_root_path, notice: "Done: #{@chore.title}", status: :see_other
+  end
+
   def set_chore
     @chore = Chore.visible_to(current_user).find(params[:id])
   end
 
-  # Who has the chore now, also when the tap changed nothing.
+  # Who does which chore now, also when the tap changed nothing. "I'll do it" on
+  # a repeating chore counts for one round (see Chore#taken).
   def owner_notice
-    @chore.assignee ? "Now with #{@chore.assignee.display_name}" : "Now up for grabs"
+    who = if @chore.assignee.nil? then "Up for grabs"
+    elsif @chore.assignee != current_user then "#{@chore.assignee.display_name} will do it"
+    elsif @chore.repeating? && @chore.taken then "You'll do it this time"
+    else "You'll do it"
+    end
+    "#{who}: #{@chore.title}"
   end
 
   # The Someday section is closed and at the end of the board: say where a chore
@@ -192,9 +222,19 @@ class Household::ChoresController < Household::BaseController
   # The same form sent again: every field equal, not only the title, so the same
   # task for another day or person is still added. So is a repeating chore that
   # was ticked in the meantime: that one has left the board.
-  def just_added?(chore)
-    same = chore.attributes.slice(*FORM_FIELDS.map(&:to_s), "home_id", "created_by_id")
-    Chore.pending.where(same).where.missing(:completions).exists?(created_at: DOUBLE_TAP.ago..)
+  def just_added(chore)
+    Chore.pending.where(form_values(chore)).where.missing(:completions).find_by(created_at: DOUBLE_TAP.ago..)
+  end
+
+  # The same for "Add as done": your tick on that chore. Ticking moved the date
+  # of a repeating chore, so its first date is read from the tick.
+  def just_done(chore)
+    same = Chore.kept.where(form_values(chore).except("due_on")).where(created_at: DOUBLE_TAP.ago..)
+    Completion.where(user: current_user, chore: same, previous_due_on: chore.due_on).last
+  end
+
+  def form_values(chore)
+    chore.attributes.slice(*FORM_FIELDS.map(&:to_s), "home_id", "created_by_id")
   end
 
   # One plain sentence, no body: "Sam emptied the dishwasher". Personal
@@ -217,13 +257,18 @@ class Household::ChoresController < Household::BaseController
   end
 
   # The form asks one question, "who": nobody yet (blank), a member's id, or
-  # "just_me" for a personal chore.
+  # "just_me" for a personal chore. Anything else is refused: ignoring it would
+  # share, and announce, a chore that was perhaps meant to be private.
   def chore_params
     attrs = params.expect(chore: [ *FORM_FIELDS, :who ])
-    case who = attrs.delete(:who)
-    when nil then attrs
+    unreadable = %w[who personal assignee_id].select { |key| params[:chore].key?(key) && !attrs.key?(key) }
+    raise ActionController::BadRequest, "unreadable #{unreadable.to_sentence}" if unreadable.any?
+    return attrs unless attrs.key?(:who)
+
+    case who = attrs.delete(:who).to_s
     when "just_me" then attrs.merge(personal: true)
-    else attrs.merge(personal: false, assignee_id: who)
+    when "", /\A\d+\z/ then attrs.merge(personal: false, assignee_id: who)
+    else raise ActionController::BadRequest, "unknown who"
     end
   end
 end

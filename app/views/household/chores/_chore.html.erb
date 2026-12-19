@@ -29,7 +29,7 @@
           <button type="button" class="hh-btn hh-btn--text hh-handover" popovertarget="assign-<%= chore.id %>"><%= avatar(current_user, small: true, title: nil) %>Hand over</button>
         <% else %>
           <button type="button" class="hh-assign-btn" popovertarget="assign-<%= chore.id %>" aria-label="Who will do this? Now: <%= chore.assignee&.display_name || "up for grabs" %>">
-            <% if chore.assignee %><%= avatar(chore.assignee, small: true, title: nil) %><% else %><span class="hh-free">Up for grabs</span><% end %>
+            <% if chore.assignee %><%= avatar(chore.assignee, small: true, title: nil) %><% else %><span class="hh-avatar hh-avatar--small hh-avatar--free" aria-hidden="true">?</span><% end %>
           </button>
         <% end %>
         <div id="assign-<%= chore.id %>" popover class="hh-popover">

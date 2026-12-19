@@ -14,14 +14,16 @@
   <%# One question for owner and privacy: ChoresController#chore_params turns the answer into assignee_id and personal. %>
   <div class="hh-field hh-who">
     <span class="hh-label" id="chore_who_label">Who will do it</span>
-    <div class="hh-chips" role="radiogroup" aria-labelledby="chore_who_label">
-      <% chosen = chore.personal ? "just_me" : chore.assignee_id.to_s %>
+    <% who_errors = chore_error_fields(chore) & HouseholdHelper::WHO_ERRORS %>
+    <%= tag.div class: "hh-chips", role: "radiogroup", aria: { labelledby: "chore_who_label", invalid: (true if who_errors.any?), describedby: who_errors.map { |field| "chore_#{field}_error" }.join(" ").presence } do %>
+      <% chosen = chosen_who(chore) %>
       <% chore_who_options(chore).each do |label, value| %>
-        <label class="hh-chip"><%= radio_button_tag "chore[who]", value, chosen == value, id: "chore_who_#{value.presence || "free"}", aria: { describedby: ("chore_who_hint" if value == "just_me") } %><%= label %></label>
+        <label class="hh-chip"><%= radio_button_tag "chore[who]", value, chosen == value, id: "chore_who_#{value.presence || "free"}", autofocus: chosen == value && first_error.in?(HouseholdHelper::WHO_ERRORS), aria: { describedby: ("chore_who_hint" if value == "just_me") } %><%= label %></label>
       <% end %>
-    </div>
+    <% end %>
     <p class="hh-hint hh-who-hint" id="chore_who_hint">Only you see this. No message is sent.</p>
     <%= chore_field_error(chore, :assignee, "Who will do it") %>
+    <%= chore_field_error(chore, :personal) %>
     <%= chore_field_error(chore, :base) %>
   </div>
 
@@ -79,7 +81,10 @@
       <%= f.label :repeat_every, "Every how many" %>
       <%= f.number_field :repeat_every, min: 1, max: 365, required: true, **chore_error_attributes(chore, :repeat_every) %>
       <%= chore_field_error(chore, :repeat_every, "Every how many") %>
-      <label class="hh-check"><%= f.check_box :fixed_schedule %> Keep a fixed date (e.g. rent on the 25th), not counted from when it was done</label>
+      <%# Monday to Friday is fixed by nature. %>
+      <%= tag.fieldset class: "hh-field", data: { more_options_target: "fixed" }, hidden: chore.repeat_unit == "weekday", disabled: chore.repeat_unit == "weekday" do %>
+        <label class="hh-check"><%= f.check_box :fixed_schedule %> Keep a fixed date (e.g. rent on the 25th), not counted from when it was done</label>
+      <% end %>
     <% end %>
 
     <fieldset class="hh-effort">
@@ -98,6 +103,11 @@
 
   <div class="hh-form-actions">
     <%= f.submit chore.new_record? ? "Add" : "Save", class: "hh-btn hh-btn--filled" %>
-    <%= link_to "Cancel", household_root_path, class: "hh-btn hh-btn--text" %>
+    <% if chore.new_record? %>
+      <%# For work you already did. The tabs lead away from this page, so no Cancel. %>
+      <%= f.button "Add as done", name: "done", value: "1", class: "hh-btn hh-btn--tonal" %>
+    <% else %>
+      <%= link_to "Cancel", household_root_path, class: "hh-btn hh-btn--text" %>
+    <% end %>
   </div>
 <% end %>

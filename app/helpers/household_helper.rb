@@ -1,7 +1,8 @@
 module HouseholdHelper
   # The fields of the chore form that show their own error, top to bottom.
+  WHO_ERRORS = %i[assignee personal base].freeze # all shown under "Who will do it"
   FOLDED_CHORE_FIELDS = %i[room due_time repeat_unit repeat_every effort].freeze
-  CHORE_FORM_FIELDS = [ :title, :assignee, :base, :due_on, :area, *FOLDED_CHORE_FIELDS ].freeze
+  CHORE_FORM_FIELDS = [ :title, *WHO_ERRORS, :due_on, :area, *FOLDED_CHORE_FIELDS ].freeze
 
   def due_label(chore, today = Date.current)
     [ due_day_label(chore, today), chore.due_time ].compact.join(" ")
@@ -30,8 +31,15 @@ module HouseholdHelper
   def chore_who_options(chore)
     others = current_user.home.users.where.not(id: current_user.id).order(:name, :email)
     options = [ [ "Up for grabs", "" ], [ "Me", current_user.id.to_s ], *others.map { |user| [ user.display_name, user.id.to_s ] } ]
-    options << [ "Just me (private)", "just_me" ] if chore.assignee_id_in_database.in?([ nil, current_user.id ])
+    options << [ "Private: only I see it", "just_me" ] if chore.assignee_id_in_database.in?([ nil, current_user.id ])
     options
+  end
+
+  # The chip that is on. An owner who has left the home has none: up for grabs.
+  def chosen_who(chore)
+    return "just_me" if chore.personal
+
+    chore.assignee_id.to_s.then { |id| chore_who_options(chore).any? { |_, value| value == id } ? id : "" }
   end
 
   # Open when something in there differs from a new chore, or is wrong.
@@ -47,7 +55,7 @@ module HouseholdHelper
   def chore_field_error(chore, field, label = nil)
     return unless (message = chore.errors[field].first)
 
-    tag.p([ label, message ].compact.join(" "), id: "chore_#{field}_error", class: "hh-errors hh-errors--field")
+    tag.p([ label, message ].compact.join(" "), id: "chore_#{field}_error", class: "hh-errors hh-errors--field", role: "alert")
   end
 
   # Ties a field to its message; the first wrong field gets the focus, which

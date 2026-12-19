@@ -164,6 +164,26 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[Now Soon Older Late Far], css_select(".hh-group--personal .hh-chore-title").map(&:text)
   end
 
+  test "private chores that are not for this week wait in a closed line" do
+    add = ->(title, due) { Chore.create!(home: homes(:ours), title: title, area: "Admin", due_on: due, assignee: users(:alice), personal: true) }
+    add["Now", Date.current]
+    5.times { |i| add["Late #{i}", Date.current - 10 - i] }
+    3.times { |i| add["Undated #{i}", nil] }
+    add["Far", Date.current + 30]
+    sign_in("alice@example.com")
+    get household_root_path
+    assert_select ".hh-group--personal > .hh-list .hh-chore-title", text: "Now", count: 1
+    assert_select ".hh-group--personal > .hh-list .hh-chore-title", 1
+    assert_select ".hh-group--personal details:not([open]) summary", /Not this week\s+9/
+    assert_select ".hh-group--personal details .hh-chore-title", 9
+    assert_select ".hh-group--personal h2", /Just for you, only you see these\s+1/
+
+    Chore.where(title: "Now").delete_all
+    get household_root_path
+    assert_select ".hh-group--personal > .hh-list", 0
+    assert_select ".hh-group--personal details .hh-chore-title", 9
+  end
+
   test "a row leaves out what says nothing: once, quick and, under Just for you, personal" do
     Chore.delete_all
     plain = { area: "Admin", due_on: Date.current, assignee: users(:alice) }
@@ -240,15 +260,20 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     chore = chores(:toilet)
     sign_in("alice@example.com")
     post claim_household_chore_path(chore)
-    assert_equal "Now with #{users(:alice).reload.display_name}", flash[:notice]
+    assert_equal "You'll do it this time: Clean the toilet", flash[:notice]
     post assign_household_chore_path(chore), params: { assignee_id: users(:bob).id }
-    assert_equal "Now with Bob", flash[:notice]
+    assert_equal "Bob will do it: Clean the toilet", flash[:notice]
     post claim_household_chore_path(chore)
-    assert_equal "Now with Bob", flash[:notice], "an old page says who has it, not that you took it"
+    assert_equal "Bob will do it: Clean the toilet", flash[:notice], "an old page says who has it, not that you took it"
     post assign_household_chore_path(chore), params: { assignee_id: "" }
-    assert_equal "Now up for grabs", flash[:notice]
+    assert_equal "Up for grabs: Clean the toilet", flash[:notice]
+    post assign_household_chore_path(chore), params: { assignee_id: users(:alice).id }
+    assert_equal "You'll do it: Clean the toilet", flash[:notice], "given from the menu it stays yours"
+    once = Chore.create!(home: homes(:ours), title: "Buy stamps", area: "Admin")
+    post claim_household_chore_path(once)
+    assert_equal "You'll do it: Buy stamps", flash[:notice]
     follow_redirect!
-    assert_select ".hh-flash--notice", text: "Now up for grabs"
+    assert_select ".hh-flash--notice", text: "You'll do it: Buy stamps"
     assert_select "#hh-live[role=status][data-turbo-permanent]", text: ""
   end
 

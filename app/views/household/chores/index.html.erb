@@ -12,15 +12,20 @@
   <% end %>
 </nav>
 
-<% if @buckets.empty? && @personal.empty? %>
+<% if @buckets.empty? && @personal.empty? && @personal_rest.empty? %>
   <p class="hh-empty">Nothing here. Enjoy it.</p>
 <% end %>
 
-<% if @personal.any? %>
+<% if @personal.any? || @personal_rest.any? %>
   <section class="hh-group hh-group--personal" style="<%= person_style(current_user) %>">
-    <h2>Just for you <span class="hh-count"><%= @personal.size %></span></h2>
-    <p class="hh-hint">Only you see these.</p>
-    <ul class="hh-list"><%= render partial: "chore", collection: @personal %></ul>
+    <h2><span>Just for you<span class="hh-visually-hidden">, only you see these</span></span><% if @personal.any? %> <span class="hh-count"><%= @personal.size %></span><% end %></h2>
+    <% if @personal.any? %><ul class="hh-list"><%= render partial: "chore", collection: @personal %></ul><% end %>
+    <% if @personal_rest.any? %>
+      <details class="hh-rest">
+        <summary>Not this week <span class="hh-count"><%= @personal_rest.size %></span></summary>
+        <ul class="hh-list"><%= render partial: "chore", collection: @personal_rest %></ul>
+      </details>
+    <% end %>
   </section>
 <% end %>
 
@@ -51,16 +56,6 @@
     </div>
   <% end %>
   <p class="hh-hint">Points: quick 1, medium 2, big 3. Planning = noticing and organising, the invisible part.</p>
-
-  <% if @recently_done.any? %>
-    <h3>Recently done</h3>
-    <ul class="hh-done">
-      <% @recently_done.each do |completion| %>
-        <li><strong><%= completion.user&.display_name || "Someone" %></strong> · <%= completion.chore.title %> · <%= completion.completed_on.strftime("%-d %b") %></li>
-      <% end %>
-    </ul>
-    <%= link_to "All done tasks, undo a tick", household_completions_path, class: "hh-btn hh-btn--text hh-more" %>
-  <% end %>
 </section>
 
-<%= link_to new_household_chore_path, class: "hh-fab", aria: { label: "Add a task" } do %><span class="ms" aria-hidden="true">add</span><span>Add</span><% end %>
+<% content_for :add do %><%= link_to new_household_chore_path, class: "hh-fab", aria: { label: "Add a task" } do %><span class="ms" aria-hidden="true">add</span><span>Add</span><% end %><% end %>

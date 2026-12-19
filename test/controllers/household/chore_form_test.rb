@@ -37,7 +37,7 @@ class Household::ChoreFormTest < ActionDispatch::IntegrationTest
   test "a new chore starts without a date and for nobody, and a title is enough" do
     get new_household_chore_path
     assert_select "input[name='chore[due_on]']:not([value]):not([required])"
-    assert_equal [ "Up for grabs", "Me", "Bob", "Just me (private)" ], who_options
+    assert_equal [ "Up for grabs", "Me", "Bob", "Private: only I see it" ], who_options
     assert_equal [ "Up for grabs" ], chosen
     assert_select "input[name='chore[personal]']", 0
     assert_select "details.hh-options:not([open])"
@@ -51,7 +51,7 @@ class Household::ChoreFormTest < ActionDispatch::IntegrationTest
   test "who sets the owner, also in a home with more than two" do
     carol = homes(:ours).users.create!(email: "carol@example.com", name: "Carol")
     get new_household_chore_path
-    assert_equal [ "Up for grabs", "Me", "Bob", "Carol", "Just me (private)" ], who_options
+    assert_equal [ "Up for grabs", "Me", "Bob", "Carol", "Private: only I see it" ], who_options
 
     post household_chores_path, params: { chore: { title: "Oil the hinges", area: "Admin", who: carol.id } }
     chore = Chore.find_by!(title: "Oil the hinges")
@@ -71,21 +71,21 @@ class Household::ChoreFormTest < ActionDispatch::IntegrationTest
     assert_select "#chore_assignee_error", /not in this household/
   end
 
-  test "Just me on a new chore sends nothing and the other never sees it" do
+  test "Private on a new chore sends nothing and the other never sees it" do
     assert_no_enqueued_jobs(only: HouseholdPushJob) do
       post household_chores_path, params: { chore: { title: "Plan the surprise", area: "Admin", who: "just_me", due_on: Date.current } }
     end
     chore = Chore.find_by!(title: "Plan the surprise")
     assert_equal [ true, users(:alice) ], [ chore.personal, chore.assignee ]
     get edit_household_chore_path(chore)
-    assert_equal [ "Just me (private)" ], chosen
+    assert_equal [ "Private: only I see it" ], chosen
 
     assert_hidden_from_bob("Plan the surprise")
     get edit_household_chore_path(chore)
     assert_response :not_found
   end
 
-  test "switching a chore to Just me sends nothing and hides it from the other, with its ticks and remarks" do
+  test "switching a chore to Private sends nothing and hides it from the other, with its ticks and remarks" do
     [ nil, users(:alice) ].each_with_index do |owner, i|
       sign_in("alice@example.com")
       title = "Plan the surprise #{i}"
@@ -100,14 +100,15 @@ class Household::ChoreFormTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "Just me is not offered on someone else's chore, and the server refuses it too" do
+  test "Private is not offered on someone else's chore, and the server refuses it too" do
     chore = chores(:gp)
     get edit_household_chore_path(chore)
     assert_equal [ "Up for grabs", "Me", "Bob" ], who_options
 
     assert_no_enqueued_jobs(only: HouseholdPushJob) { patch household_chore_path(chore), params: { chore: { who: "just_me" } } }
     assert_response :unprocessable_entity
-    assert_select "#chore_base_error", /Only your own chores/
+    assert_select "#chore_base_error[role=alert]", /Only your own chores/
+    assert_select "[role=radiogroup][aria-invalid=true][aria-describedby=chore_base_error] input[checked][autofocus]", 1
     assert_equal [ "Bob" ], chosen
     assert_equal [ false, users(:bob) ], [ chore.reload.personal, chore.assignee ]
   end
@@ -135,6 +136,26 @@ class Household::ChoreFormTest < ActionDispatch::IntegrationTest
     assert_select "details.hh-options[open] #chore_room_error", /too long/
     post household_chores_path, params: { chore: { title: "x", area: "Admin", effort: 1, due_on: Date.current, repeat_unit: "day", repeat_every: 0 } }
     assert_select "details.hh-options[open] fieldset:not([disabled]) #chore_repeat_every_error"
+  end
+
+  test "an unreadable answer to who is refused instead of sharing the chore" do
+    [ { who: [ "just_me" ] }, { who: { a: "just_me" } }, { who: "justme" }, { who: "1x" }, { personal: [ "1" ] }, { assignee_id: [ "1" ] } ].each do |extra|
+      assert_no_enqueued_jobs(only: HouseholdPushJob) do
+        assert_no_difference(-> { Chore.count }) { post household_chores_path, params: { chore: { title: "x", area: "Admin" }.merge(extra) } }
+      end
+      assert_response :bad_request, extra.inspect
+      assert_no_changes(-> { chores(:toilet).reload.attributes }) { patch household_chore_path(chores(:toilet)), params: { chore: { title: "y" }.merge(extra) } }
+      assert_response :bad_request
+    end
+  end
+
+  test "an owner who left the home shows as up for grabs, and the form saves" do
+    chore = chores(:gp)
+    users(:bob).update!(home: nil)
+    get edit_household_chore_path(chore)
+    assert_equal [ "Up for grabs" ], chosen
+    patch household_chore_path(chore), params: { chore: { who: "", title: "Find a new GP" } }
+    assert_equal [ "Find a new GP", nil ], chore.reload.slice(:title, :assignee).values
   end
 
   test "the options are open on Edit only when one of them is set" do

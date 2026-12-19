@@ -30,8 +30,12 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+/* What gets the keyboard focus scrolls clear of the app bar and the strip at the bottom. */
+html { scroll-padding: 64px 0 24px; }
+html:has(.hh-strip) { scroll-padding-bottom: 96px; }
 body.hh {
-  margin: 0; background: var(--hh-bg); color: var(--hh-ink);
+  display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
+  margin: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--hh-bg); color: var(--hh-ink);
   font: 400 16px/1.5 var(--hh-font); -webkit-font-smoothing: antialiased;
 }
 .hh h1, .hh h2, .hh h3, .hh p { margin: 0; }
@@ -50,6 +54,9 @@ body.hh {
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
+/* Icons drawn with content: the part after the slash keeps the icon's name out of
+   what a screen reader says; older browsers use the one before it. */
+
 /* ---------- App bar ---------- */
 .hh .hh-appbar {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px;
@@ -63,7 +70,7 @@ body.hh {
 .hh .hh-nav a[aria-current="page"] { background: var(--hh-tonal); color: var(--hh-on-tonal); }
 .hh .hh-me { display: flex; align-items: center; gap: 4px; }
 
-.hh .hh-page { max-width: 720px; margin: 0 auto; padding: 16px 16px 96px; }
+.hh .hh-page { flex: 1 0 auto; width: 100%; max-width: 720px; margin: 0 auto; padding: 16px 16px 32px; }
 .hh .hh-title { font-size: 1.5rem; font-weight: 400; margin: 8px 0 16px; }
 .hh h2 { font-size: 1rem; font-weight: 500; display: inline-flex; gap: 8px; align-items: center; }
 .hh h3 { font-size: .95rem; font-weight: 500; margin-top: 16px; }
@@ -100,12 +107,20 @@ body.hh {
 }
 .hh .hh-icon-btn:hover { background: var(--hh-surface-2); }
 
-/* Bottom left: on the right it would float over the Done buttons. */
+/* ---------- The strip at the bottom: Add, and the message of the last tap ---------- */
+/* The last thing in the page, stuck to the bottom of the screen. It takes its
+   own room, so however long the message is, the last chore scrolls clear of
+   it, and nothing floats over the chores. */
+.hh .hh-strip {
+  position: sticky; bottom: 0; z-index: 6; background: var(--hh-bg); border-top: 1px solid var(--hh-line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.hh .hh-strip-inner { max-width: 720px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 12px; }
+/* Turbo leaves messages out of the copy it keeps of a page: no Add, no strip. */
+.hh .hh-strip:not(:has(.hh-fab, .hh-flash)) { display: none; }
 .hh .hh-fab {
-  position: fixed; left: max(16px, calc(50vw - 344px)); bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 5;
-  display: inline-flex; align-items: center; gap: 8px; padding: 16px 20px; border-radius: 16px;
+  flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 20px 8px 14px; border-radius: 14px;
   background: var(--hh-primary); color: var(--hh-on-primary); font-weight: 600; text-decoration: none;
-  box-shadow: 0 2px 6px rgba(94, 75, 60, .18), 0 6px 16px rgba(94, 75, 60, .12);
 }
 .hh .hh-fab .ms { font-size: 24px; }
 
@@ -119,13 +134,11 @@ body.hh {
 .hh .hh-chip .ms { font-size: 18px; }
 
 /* ---------- Messages ---------- */
-/* Fixed at the bottom, right of the Add button: the page keeps its scroll
-   position after a tap, so a message at the top would be out of sight. */
+/* In the strip at the bottom: the page keeps its scroll position after a tap,
+   so a message at the top would be out of sight. */
 .hh .hh-flash {
-  position: fixed; z-index: 6; left: calc(max(16px, 50vw - 344px) + 124px); right: max(16px, calc(50vw - 344px));
-  bottom: calc(24px + env(safe-area-inset-bottom)); min-height: 56px;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 16px;
-  border-radius: 16px; font-size: .9rem; line-height: 1.35; background: var(--hh-tonal); color: var(--hh-on-tonal); box-shadow: 0 4px 20px rgba(94, 75, 60, .3);
+  flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 2px 14px;
+  border-radius: 14px; font-size: .9rem; line-height: 1.35; background: var(--hh-tonal); color: var(--hh-on-tonal);
 }
 .hh .hh-flash span { min-width: 0; overflow-wrap: anywhere; }
 /* Next to Undo a long title is cut: nothing follows it. Other messages can end
@@ -133,7 +146,6 @@ body.hh {
 .hh .hh-flash:has(form) span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .hh .hh-flash form { flex: none; }
 .hh .hh-flash .hh-btn { min-height: 44px; font-weight: 700; }
-.hh .hh-page:has(.hh-flash) { padding-bottom: calc(220px + env(safe-area-inset-bottom)); }
 .hh .hh-flash--alert { background: var(--hh-danger-bg); color: var(--hh-danger); }
 .hh .hh-empty, .hh .hh-hint { color: var(--hh-muted); font-size: .875rem; margin-top: 8px; }
 .hh .hh-intro { margin: -8px 0 16px; }
@@ -144,8 +156,8 @@ body.hh {
 .hh .hh-group { margin: 24px 0 0; }
 .hh details.hh-group summary { cursor: pointer; list-style: none; }
 .hh details.hh-group summary::-webkit-details-marker { display: none; }
-.hh details.hh-group summary h2::after { content: "expand_more"; font-family: "Material Symbols Rounded"; color: var(--hh-muted); font-size: 20px; }
-.hh details.hh-group[open] summary h2::after { content: "expand_less"; }
+.hh details.hh-group summary h2::after { content: "expand_more"; content: "expand_more" / ""; font-family: "Material Symbols Rounded"; color: var(--hh-muted); font-size: 20px; }
+.hh details.hh-group[open] summary h2::after { content: "expand_less"; content: "expand_less" / ""; }
 .hh .hh-count {
   font-size: .75rem; font-weight: 500; color: var(--hh-muted); background: var(--hh-surface-2);
   padding: 1px 8px; border-radius: 999px;
@@ -163,7 +175,11 @@ body.hh {
 }
 .hh .hh-chore--assigned .hh-btn--tonal { background: color-mix(in srgb, var(--hh-person) 18%, var(--hh-surface)); color: color-mix(in srgb, var(--hh-person) 70%, black); }
 .hh .hh-group--personal h2 { color: color-mix(in srgb, var(--hh-person) 75%, black); }
-.hh .hh-group--personal > .hh-hint { margin-top: 0; }
+.hh .hh-rest > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: .9rem; font-weight: 500; color: var(--hh-muted); cursor: pointer; list-style: none; }
+.hh .hh-rest > summary::-webkit-details-marker { display: none; }
+.hh .hh-rest > summary::after { content: "expand_more"; content: "expand_more" / ""; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; }
+.hh .hh-rest[open] > summary::after { content: "expand_less"; content: "expand_less" / ""; }
+.hh .hh-rest > .hh-list { margin-top: 0; }
 .hh .hh-chore-main { flex: 1 1 260px; min-width: 0; }
 
 /* Swipe a row left for its actions, like in a mail app (swipe_controller.js). */
@@ -181,7 +197,7 @@ body.hh {
 .hh .hh-swipe-action--delete { background: var(--hh-danger); }
 /* A long word or a pasted link breaks instead of running under the buttons beside
    it, or making the page scroll sideways. */
-.hh :is(.hh-title, .hh-chore-title, .hh-chore-meta, .hh-popover-title, .hh-done, .hh-note-head) { overflow-wrap: anywhere; }
+.hh :is(.hh-title, .hh-chore-title, .hh-chore-meta, .hh-popover-title, .hh-note-head) { overflow-wrap: anywhere; }
 .hh .hh-chore-title { color: var(--hh-ink); font-weight: 500; text-decoration: none; }
 .hh .hh-chore-meta { color: var(--hh-muted); font-size: .8rem; margin-top: 2px; }
 .hh .hh-due { font-weight: 500; }
@@ -201,7 +217,6 @@ body.hh {
   background: none; cursor: pointer; font: inherit;
 }
 .hh .hh-assign-btn:hover { background: var(--hh-surface-2); }
-.hh .hh-assign-btn .hh-free { padding: 2px 6px; border: 1px dashed var(--hh-line); border-radius: 999px; }
 .hh .hh-popover {
   margin: auto; width: min(320px, calc(100vw - 32px)); padding: 12px; border: 0; border-radius: 20px;
   background: var(--hh-surface); color: var(--hh-ink); box-shadow: 0 8px 32px rgba(94, 75, 60, .25);
@@ -216,6 +231,7 @@ body.hh {
 .hh .hh-popover-item:hover { background: var(--hh-surface-2); }
 .hh .hh-popover-item[aria-current="true"] { background: var(--hh-tonal); }
 .hh .hh-avatar--free { background: var(--hh-surface-2); color: var(--hh-muted); }
+.hh .hh-assign-btn .hh-avatar--free { box-shadow: 0 0 0 1px var(--hh-field); }
 
 /* ---------- Agenda ---------- */
 .hh .hh-agenda-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -239,7 +255,6 @@ body.hh {
 .hh .hh-bar-track { height: 8px; border-radius: 999px; background: var(--hh-surface-2); overflow: hidden; }
 .hh .hh-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--hh-person); }
 .hh .hh-bar-value { color: var(--hh-muted); font-size: .8rem; }
-.hh .hh-done { padding-left: 18px; color: var(--hh-muted); font-size: .875rem; margin: 4px 0 0; }
 
 /* ---------- Sign-in ---------- */
 .hh .hh-login { text-align: center; padding-top: 18vh; display: grid; gap: 16px; justify-items: center; }
@@ -267,7 +282,12 @@ body.hh {
   position: relative; min-height: 44px; min-width: 44px; margin: 0; padding: 6px 12px; justify-content: center;
   background: none; font: 500 .875rem var(--hh-font); color: var(--hh-muted); cursor: pointer; overflow-wrap: anywhere;
 }
-.hh .hh-form .hh-chip:is([aria-pressed="true"], :has(input:checked)) { background: var(--hh-tonal); border-color: var(--hh-tonal); color: var(--hh-on-tonal); }
+.hh .hh-form .hh-chip:is([aria-pressed="true"], :has(input:checked)) { background: var(--hh-tonal); border-color: var(--hh-field); color: var(--hh-on-tonal); }
+/* The check mark sits on the corner, so choosing a chip moves nothing. */
+.hh .hh-form .hh-chip:is([aria-pressed="true"], :has(input:checked))::after {
+  content: "check"; content: "check" / ""; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--hh-primary); color: var(--hh-on-primary); font: 700 14px/18px "Material Symbols Rounded"; text-align: center; overflow: hidden; pointer-events: none;
+}
 .hh .hh-form .hh-chip:has(input:focus-visible) { outline: 2px solid var(--hh-primary); outline-offset: 2px; }
 /* The radio itself covers the chip but is not drawn. */
 .hh .hh-check input { flex: none; }
@@ -280,15 +300,21 @@ body.hh {
   display: flex; align-items: center; min-height: 44px; margin-top: 4px; color: var(--hh-primary); font-weight: 500; font-size: .9rem; cursor: pointer; list-style: none;
 }
 .hh .hh-options > summary::-webkit-details-marker { display: none; }
-.hh .hh-options > summary::after { content: "expand_more"; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; margin-left: 4px; }
-.hh .hh-options[open] > summary::after { content: "expand_less"; }
+.hh .hh-options > summary::after { content: "expand_more"; content: "expand_more" / ""; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; margin-left: 4px; }
+.hh .hh-options[open] > summary::after { content: "expand_less"; content: "expand_less" / ""; }
 .hh .hh-options > label, .hh .hh-options .hh-row label { display: block; margin-bottom: 6px; }
 .hh .hh-errors { background: var(--hh-danger-bg); color: var(--hh-danger); padding: 12px; border-radius: 8px; }
 .hh .hh-form-actions .hh-btn { min-height: 44px; }
 /* Rails wraps a wrong field in a div: keep the layout as it was. */
 .hh .field_with_errors { display: contents; }
 .hh .hh-errors--field { padding: 8px 12px; font-size: .9rem; }
-.hh .hh-form-actions { display: flex; gap: 8px; align-items: center; margin-top: 16px; }
+/* Stuck to the bottom of the screen until you reach it, so Add shows however many categories there are. */
+.hh .hh-form-actions {
+  position: sticky; bottom: 0; z-index: 1; display: flex; gap: 8px; align-items: center; margin: 4px -16px -16px;
+  padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); border-radius: 0 0 20px 20px; background: var(--hh-surface); border-top: 1px solid var(--hh-line);
+}
+/* A field that gets the focus stays clear of the app bar, with its label, and of the buttons, with its message. */
+.hh .hh-form :is(input, select, textarea) { scroll-margin: 96px 0 130px; }
 
 /* ---------- Notes ---------- */
 .hh .hh-thread { margin-top: 32px; }
@@ -338,10 +364,8 @@ body.hh {
   .hh .hh-chore--mine .hh-chore-meta { flex: 1 1 110px; min-width: 0; margin: 0; }
   .hh .hh-appbar { gap: 8px; padding: 8px 12px; }
   .hh .hh-brand { display: none; }
-  .hh .hh-fab span:last-child { display: none; }
-  .hh .hh-fab { padding: 16px; }
-  .hh .hh-flash { left: 84px; }
-  .hh:not(:has(.hh-fab)) .hh-flash { left: 16px; }
+  .hh .hh-strip:has(.hh-flash) .hh-fab { padding: 8px 12px; }
+  .hh .hh-strip:has(.hh-flash) .hh-fab span:last-child { display: none; }
   /* Five tabs: tighter, the sign-out button moves to the profile page only. */
   .hh .hh-nav { gap: 0; min-width: 0; overflow-x: auto; }
   .hh .hh-nav a { padding: 8px 9px; font-size: .9rem; }
@@ -363,10 +387,9 @@ body.hh {
   background: var(--hh-surface); box-shadow: var(--hh-shadow); color: var(--hh-muted); cursor: pointer; list-style: none;
 }
 .hh .hh-front-notes summary::-webkit-details-marker { display: none; }
-.hh .hh-front-notes summary::after { content: "expand_more"; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; margin-left: auto; }
-.hh .hh-front-notes[open] summary::after { content: "expand_less"; }
+.hh .hh-front-notes summary::after { content: "expand_more"; content: "expand_more" / ""; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; margin-left: auto; }
+.hh .hh-front-notes[open] summary::after { content: "expand_less"; content: "expand_less" / ""; }
 .hh .hh-front-notes .hh-composer { margin-top: 4px; margin-bottom: 8px; }
-.hh .hh-more { margin-top: 4px; }
 .hh .hh-push { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 16px 0 8px; font-size: .9rem; color: var(--hh-muted); }
 
 /* ---------- Profile ---------- */
