@@ -14,6 +14,7 @@
   --hh-ink: #2E2924;
   --hh-muted: #6F665D;
   --hh-line: #ECE4D9;
+  --hh-field: #8C8277; /* borders of fields: 3:1 on white */
   --hh-primary: #5E4B3C;
   --hh-on-primary: #FFFFFF;
   --hh-tonal: #EFE5D8;
@@ -70,7 +71,8 @@ body.hh {
 /* ---------- Avatars ---------- */
 .hh .hh-avatar {
   display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%;
-  background: var(--hh-person); color: #FFFFFF; font-weight: 700; font-size: .9rem;
+  /* Darker than the person's colour, so the white initial reads (4.5:1). */
+  background: color-mix(in srgb, var(--hh-person) 78%, black); color: #FFFFFF; font-weight: 700; font-size: .9rem;
 }
 .hh .hh-avatar--small { width: 26px; height: 26px; font-size: .8rem; }
 .hh .hh-avatar--photo { overflow: hidden; background: var(--hh-surface-2); box-shadow: 0 0 0 2px var(--hh-person); }
@@ -90,14 +92,17 @@ body.hh {
 .hh .hh-btn--tonal:hover { background: var(--hh-tonal); box-shadow: var(--hh-shadow); }
 .hh .hh-btn--danger { color: var(--hh-danger); margin-top: 24px; }
 .hh .hh-btn .ms { font-size: 18px; }
+/* The file pickers are hidden inside their label: show the focus ring there. */
+.hh label.hh-btn:has(input:focus-visible) { outline: 2px solid var(--hh-primary); outline-offset: 2px; }
 .hh .hh-icon-btn {
   display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
   border: 0; background: none; color: var(--hh-muted); cursor: pointer;
 }
 .hh .hh-icon-btn:hover { background: var(--hh-surface-2); }
 
+/* Bottom left: on the right it would float over the Done buttons. */
 .hh .hh-fab {
-  position: fixed; right: max(16px, calc(50vw - 344px)); bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 5;
+  position: fixed; left: max(16px, calc(50vw - 344px)); bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 5;
   display: inline-flex; align-items: center; gap: 8px; padding: 16px 20px; border-radius: 16px;
   background: var(--hh-primary); color: var(--hh-on-primary); font-weight: 600; text-decoration: none;
   box-shadow: 0 2px 6px rgba(94, 75, 60, .18), 0 6px 16px rgba(94, 75, 60, .12);
@@ -119,20 +124,21 @@ body.hh {
 .hh .hh-choice-chips .hh-chip[aria-pressed="true"] { background: var(--hh-tonal); border-color: var(--hh-tonal); color: var(--hh-on-tonal); }
 
 /* ---------- Messages ---------- */
-/* Fixed at the bottom, left of the Add button: the page keeps its scroll
+/* Fixed at the bottom, right of the Add button: the page keeps its scroll
    position after a tap, so a message at the top would be out of sight. */
 .hh .hh-flash {
-  position: fixed; z-index: 6; left: max(16px, calc(50vw - 344px)); right: calc(max(16px, 50vw - 344px) + 124px);
+  position: fixed; z-index: 6; left: calc(max(16px, 50vw - 344px) + 124px); right: max(16px, calc(50vw - 344px));
   bottom: calc(24px + env(safe-area-inset-bottom)); min-height: 56px;
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 16px;
-  border-radius: 16px; background: var(--hh-tonal); color: var(--hh-on-tonal); box-shadow: 0 4px 20px rgba(94, 75, 60, .3);
+  border-radius: 16px; font-size: .9rem; line-height: 1.35; background: var(--hh-tonal); color: var(--hh-on-tonal); box-shadow: 0 4px 20px rgba(94, 75, 60, .3);
 }
 .hh .hh-flash span { min-width: 0; overflow-wrap: anywhere; }
-/* A long chore title must not fill the screen; problems are shown in full. */
-.hh .hh-flash--notice span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+/* Next to Undo a long title is cut: nothing follows it. Other messages can end
+   in something that matters ("It is back on the list"), so they show in full. */
+.hh .hh-flash:has(form) span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .hh .hh-flash form { flex: none; }
 .hh .hh-flash .hh-btn { min-height: 44px; font-weight: 700; }
-.hh .hh-page:has(.hh-flash) { padding-bottom: calc(136px + env(safe-area-inset-bottom)); }
+.hh .hh-page:has(.hh-flash) { padding-bottom: calc(220px + env(safe-area-inset-bottom)); }
 .hh .hh-flash--alert { background: var(--hh-danger-bg); color: var(--hh-danger); }
 .hh .hh-empty, .hh .hh-hint { color: var(--hh-muted); font-size: .875rem; margin-top: 8px; }
 .hh .hh-intro { margin: -8px 0 16px; }
@@ -149,7 +155,6 @@ body.hh {
   font-size: .75rem; font-weight: 500; color: var(--hh-muted); background: var(--hh-surface-2);
   padding: 1px 8px; border-radius: 999px;
 }
-.hh .hh-group--overdue h2 { color: var(--hh-danger); }
 
 .hh .hh-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
 .hh .hh-chore {
@@ -179,15 +184,20 @@ body.hh {
 }
 .hh .hh-swipe-action--edit { background: var(--hh-primary); }
 .hh .hh-swipe-action--delete { background: var(--hh-danger); }
+/* A long word or a pasted link breaks instead of running under the buttons beside
+   it, or making the page scroll sideways. */
+.hh :is(.hh-title, .hh-chore-title, .hh-chore-meta, .hh-popover-title, .hh-done, .hh-note-head) { overflow-wrap: anywhere; }
 .hh .hh-chore-title { color: var(--hh-ink); font-weight: 500; text-decoration: none; }
 .hh .hh-chore-meta { color: var(--hh-muted); font-size: .8rem; margin-top: 2px; }
 .hh .hh-due { font-weight: 500; }
-.hh .hh-chore--overdue .hh-due { color: var(--hh-danger); }
 .hh .hh-chore--today .hh-due { color: var(--hh-primary); }
 .hh .hh-tag { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--hh-surface-2); font-size: .72rem; }
 .hh .hh-note-count { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; color: var(--hh-muted); text-decoration: none; }
 .hh .hh-note-count .ms { font-size: 15px; }
-.hh .hh-chore-actions { display: flex; gap: 4px; align-items: center; }
+.hh .hh-chore-actions { display: flex; gap: 8px; align-items: center; }
+.hh .hh-chore-actions .hh-btn, .hh .hh-assign-btn { min-height: 44px; }
+.hh .hh-assign-btn { min-width: 44px; justify-content: center; }
+.hh .hh-handover { padding: 4px 10px; }
 .hh .hh-free { font-size: .75rem; color: var(--hh-muted); }
 
 /* ---------- Who does it: avatar menu ---------- */
@@ -245,7 +255,7 @@ body.hh {
 .hh .hh-form { display: grid; gap: 6px; }
 .hh .hh-form label { font-weight: 500; font-size: .85rem; color: var(--hh-muted); margin-top: 8px; }
 .hh input[type="text"], .hh input[type="date"], .hh input[type="time"], .hh input[type="number"], .hh select, .hh textarea {
-  width: 100%; padding: 10px 12px; border: 1px solid var(--hh-line); border-radius: 8px;
+  width: 100%; padding: 10px 12px; border: 1px solid var(--hh-field); border-radius: 8px;
   background: var(--hh-surface); color: var(--hh-ink); font: 400 1rem var(--hh-font);
 }
 .hh input:focus, .hh select:focus, .hh textarea:focus { outline: 2px solid var(--hh-primary); outline-offset: -1px; border-color: transparent; }
@@ -288,16 +298,32 @@ body.hh {
 
 @media (max-width: 480px) {
   .hh .hh-row { grid-template-columns: 1fr; }
+  /* Shorter rows on a phone. Someone else's chore: buttons beside the title.
+     Your own: the title takes the full width, the details sit beside the buttons. */
+  .hh .hh-chore { padding-top: 10px; padding-bottom: 8px; row-gap: 4px; }
   .hh .hh-chore-actions { width: 100%; justify-content: flex-end; }
+  .hh :is(.hh-chore--mine, .hh-chore--side, .hh-chore--free) .hh-btn .ms { display: none; }
+  .hh .hh-chore--side { flex-wrap: nowrap; }
+  .hh .hh-chore--side .hh-chore-main { flex: 1 1 0; }
+  .hh .hh-chore--side .hh-chore-actions, .hh .hh-chore--mine .hh-chore-actions { width: auto; margin-left: auto; }
+  .hh .hh-chore--mine .hh-chore-main { display: contents; }
+  .hh .hh-chore--mine .hh-chore-title { flex: 0 0 100%; }
+  .hh .hh-chore--mine .hh-chore-meta { flex: 1 1 110px; min-width: 0; margin: 0; }
   .hh .hh-appbar { gap: 8px; padding: 8px 12px; }
   .hh .hh-brand { display: none; }
   .hh .hh-fab span:last-child { display: none; }
   .hh .hh-fab { padding: 16px; }
-  .hh .hh-flash { right: 84px; }
+  .hh .hh-flash { left: 84px; }
+  .hh:not(:has(.hh-fab)) .hh-flash { left: 16px; }
   /* Five tabs: tighter, the sign-out button moves to the profile page only. */
   .hh .hh-nav { gap: 0; min-width: 0; overflow-x: auto; }
   .hh .hh-nav a { padding: 8px 9px; font-size: .9rem; }
   .hh .hh-signout { display: none; }
+}
+
+/* The smallest phones: all five tabs still fit beside the avatar. */
+@media (max-width: 359px) {
+  .hh .hh-nav a { padding: 8px 4px; }
 }
 
 /* ---------- Front page: notes and notifications ---------- */

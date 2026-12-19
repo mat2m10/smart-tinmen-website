@@ -1,5 +1,5 @@
 <li class="hh-agenda-item<%= " hh-agenda-item--forecast" if forecast %><%= " hh-chore--assigned" if chore.assignee %>" style="<%= person_style(chore.assignee) %>">
-  <span class="hh-agenda-time"><%= chore.due_time || "All day" %></span>
+  <span class="hh-agenda-time"><%= local_assigns[:overdue] ? due_label(chore) : chore.due_time || "All day" %></span>
   <div class="hh-chore-main">
     <%= link_to chore.title, edit_household_chore_path(chore), class: "hh-chore-title" %>
     <p class="hh-chore-meta">
