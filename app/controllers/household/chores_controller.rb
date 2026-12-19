@@ -251,13 +251,18 @@ class Household::ChoresController < Household::BaseController
   end
 
   # The form asks one question, "who": nobody yet (blank), a member's id, or
-  # "just_me" for a personal chore.
+  # "just_me" for a personal chore. Anything else is refused: ignoring it would
+  # share, and announce, a chore that was perhaps meant to be private.
   def chore_params
     attrs = params.expect(chore: [ *FORM_FIELDS, :who ])
-    case who = attrs.delete(:who)
-    when nil then attrs
+    unreadable = %w[who personal assignee_id].select { |key| params[:chore].key?(key) && !attrs.key?(key) }
+    raise ActionController::BadRequest, "unreadable #{unreadable.to_sentence}" if unreadable.any?
+    return attrs unless attrs.key?(:who)
+
+    case who = attrs.delete(:who).to_s
     when "just_me" then attrs.merge(personal: true)
-    else attrs.merge(personal: false, assignee_id: who)
+    when "", /\A\d+\z/ then attrs.merge(personal: false, assignee_id: who)
+    else raise ActionController::BadRequest, "unknown who"
     end
   end
 end

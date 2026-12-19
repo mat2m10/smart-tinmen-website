@@ -107,7 +107,8 @@ class Household::ChoreFormTest < ActionDispatch::IntegrationTest
 
     assert_no_enqueued_jobs(only: HouseholdPushJob) { patch household_chore_path(chore), params: { chore: { who: "just_me" } } }
     assert_response :unprocessable_entity
-    assert_select "#chore_base_error", /Only your own chores/
+    assert_select "#chore_base_error[role=alert]", /Only your own chores/
+    assert_select "[role=radiogroup][aria-invalid=true][aria-describedby=chore_base_error] input[checked][autofocus]", 1
     assert_equal [ "Bob" ], chosen
     assert_equal [ false, users(:bob) ], [ chore.reload.personal, chore.assignee ]
   end
@@ -135,6 +136,26 @@ class Household::ChoreFormTest < ActionDispatch::IntegrationTest
     assert_select "details.hh-options[open] #chore_room_error", /too long/
     post household_chores_path, params: { chore: { title: "x", area: "Admin", effort: 1, due_on: Date.current, repeat_unit: "day", repeat_every: 0 } }
     assert_select "details.hh-options[open] fieldset:not([disabled]) #chore_repeat_every_error"
+  end
+
+  test "an unreadable answer to who is refused instead of sharing the chore" do
+    [ { who: [ "just_me" ] }, { who: { a: "just_me" } }, { who: "justme" }, { who: "1x" }, { personal: [ "1" ] }, { assignee_id: [ "1" ] } ].each do |extra|
+      assert_no_enqueued_jobs(only: HouseholdPushJob) do
+        assert_no_difference(-> { Chore.count }) { post household_chores_path, params: { chore: { title: "x", area: "Admin" }.merge(extra) } }
+      end
+      assert_response :bad_request, extra.inspect
+      assert_no_changes(-> { chores(:toilet).reload.attributes }) { patch household_chore_path(chores(:toilet)), params: { chore: { title: "y" }.merge(extra) } }
+      assert_response :bad_request
+    end
+  end
+
+  test "an owner who left the home shows as up for grabs, and the form saves" do
+    chore = chores(:gp)
+    users(:bob).update!(home: nil)
+    get edit_household_chore_path(chore)
+    assert_equal [ "Up for grabs" ], chosen
+    patch household_chore_path(chore), params: { chore: { who: "", title: "Find a new GP" } }
+    assert_equal [ "Find a new GP", nil ], chore.reload.slice(:title, :assignee).values
   end
 
   test "the options are open on Edit only when one of them is set" do

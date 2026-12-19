@@ -15,6 +15,19 @@ class HouseholdFormTest < ApplicationSystemTestCase
     assert_operator edges(".hh-who .hh-chips").last, :<=, 667, "Who will do it is below the fold"
   end
 
+  test "with many categories Add still shows, and the folded part is called More options" do
+    phone(390, 844)
+    %w[Administration-at-home Gardening Grandparents Holidays Neighbourhood Pets].each { |area| homes(:ours).chores.create!(title: "x", area: area) }
+    visit new_household_chore_url
+    assert_operator edges(".hh-card").last, :>, 844
+    assert_operator edges(".hh-form input[type=submit]").last, :<=, 844
+    name = ->(selector) { find(selector, match: :first).native.accessible_name }
+    assert_equal "More options", name[".hh-options > summary"]
+    visit household_root_url
+    assert_equal "Write or record a note", name[".hh-front-notes > summary"]
+    assert_equal "Someday 6", name["details.hh-group:last-of-type > summary"].squish
+  end
+
   test "chips are 44 px and nothing scrolls sideways, with long names and the options open" do
     users(:bob).update!(nickname: "Bartholomeus-Maximiliaan") if User.column_names.include?("nickname")
     homes(:ours).chores.create!(title: "x", area: "Arbeidsongeschiktheidsverzekeringen", due_on: Date.current)
@@ -85,6 +98,9 @@ class HouseholdFormTest < ApplicationSystemTestCase
     click_on "Add"
     assert_text "A date is needed for a task that repeats or has a time"
     assert_equal "chore_due_on", page.evaluate_script("document.activeElement.id")
+    top, bottom = edges(".hh-appbar").last, edges(".hh-form-actions")[1]
+    assert_operator edges("label[for=chore_due_on]")[1], :>=, top, "the date is under the app bar"
+    assert_operator edges("#chore_due_on_error").last, :<=, bottom, "the message is under the buttons"
     assert_in_delta edges("#chore_title")[2], edges("#chore_due_on")[2], 1, "the date box shrinks next to its message"
     find("button", text: "Today").click
 

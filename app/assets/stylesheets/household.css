@@ -54,6 +54,9 @@ body.hh {
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
+/* Icons drawn with content: the part after the slash keeps the icon's name out of
+   what a screen reader says; older browsers use the one before it. */
+
 /* ---------- App bar ---------- */
 .hh .hh-appbar {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px;
@@ -153,8 +156,8 @@ body.hh {
 .hh .hh-group { margin: 24px 0 0; }
 .hh details.hh-group summary { cursor: pointer; list-style: none; }
 .hh details.hh-group summary::-webkit-details-marker { display: none; }
-.hh details.hh-group summary h2::after { content: "expand_more"; font-family: "Material Symbols Rounded"; color: var(--hh-muted); font-size: 20px; }
-.hh details.hh-group[open] summary h2::after { content: "expand_less"; }
+.hh details.hh-group summary h2::after { content: "expand_more"; content: "expand_more" / ""; font-family: "Material Symbols Rounded"; color: var(--hh-muted); font-size: 20px; }
+.hh details.hh-group[open] summary h2::after { content: "expand_less"; content: "expand_less" / ""; }
 .hh .hh-count {
   font-size: .75rem; font-weight: 500; color: var(--hh-muted); background: var(--hh-surface-2);
   padding: 1px 8px; border-radius: 999px;
@@ -174,8 +177,8 @@ body.hh {
 .hh .hh-group--personal h2 { color: color-mix(in srgb, var(--hh-person) 75%, black); }
 .hh .hh-rest > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: .9rem; font-weight: 500; color: var(--hh-muted); cursor: pointer; list-style: none; }
 .hh .hh-rest > summary::-webkit-details-marker { display: none; }
-.hh .hh-rest > summary::after { content: "expand_more"; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; }
-.hh .hh-rest[open] > summary::after { content: "expand_less"; }
+.hh .hh-rest > summary::after { content: "expand_more"; content: "expand_more" / ""; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; }
+.hh .hh-rest[open] > summary::after { content: "expand_less"; content: "expand_less" / ""; }
 .hh .hh-rest > .hh-list { margin-top: 0; }
 .hh .hh-chore-main { flex: 1 1 260px; min-width: 0; }
 
@@ -292,15 +295,21 @@ body.hh {
   display: flex; align-items: center; min-height: 44px; margin-top: 4px; color: var(--hh-primary); font-weight: 500; font-size: .9rem; cursor: pointer; list-style: none;
 }
 .hh .hh-options > summary::-webkit-details-marker { display: none; }
-.hh .hh-options > summary::after { content: "expand_more"; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; margin-left: 4px; }
-.hh .hh-options[open] > summary::after { content: "expand_less"; }
+.hh .hh-options > summary::after { content: "expand_more"; content: "expand_more" / ""; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; margin-left: 4px; }
+.hh .hh-options[open] > summary::after { content: "expand_less"; content: "expand_less" / ""; }
 .hh .hh-options > label, .hh .hh-options .hh-row label { display: block; margin-bottom: 6px; }
 .hh .hh-errors { background: var(--hh-danger-bg); color: var(--hh-danger); padding: 12px; border-radius: 8px; }
 .hh .hh-form-actions .hh-btn { min-height: 44px; }
 /* Rails wraps a wrong field in a div: keep the layout as it was. */
 .hh .field_with_errors { display: contents; }
 .hh .hh-errors--field { padding: 8px 12px; font-size: .9rem; }
-.hh .hh-form-actions { display: flex; gap: 8px; align-items: center; margin-top: 16px; }
+/* Stuck to the bottom of the screen until you reach it, so Add shows however many categories there are. */
+.hh .hh-form-actions {
+  position: sticky; bottom: 0; z-index: 1; display: flex; gap: 8px; align-items: center; margin: 4px -16px -16px;
+  padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); border-radius: 0 0 20px 20px; background: var(--hh-surface); border-top: 1px solid var(--hh-line);
+}
+/* A field that gets the focus stays clear of the app bar, with its label, and of the buttons, with its message. */
+.hh .hh-form :is(input, select, textarea) { scroll-margin: 96px 0 130px; }
 
 /* ---------- Notes ---------- */
 .hh .hh-thread { margin-top: 32px; }
@@ -373,8 +382,8 @@ body.hh {
   background: var(--hh-surface); box-shadow: var(--hh-shadow); color: var(--hh-muted); cursor: pointer; list-style: none;
 }
 .hh .hh-front-notes summary::-webkit-details-marker { display: none; }
-.hh .hh-front-notes summary::after { content: "expand_more"; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; margin-left: auto; }
-.hh .hh-front-notes[open] summary::after { content: "expand_less"; }
+.hh .hh-front-notes summary::after { content: "expand_more"; content: "expand_more" / ""; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; margin-left: auto; }
+.hh .hh-front-notes[open] summary::after { content: "expand_less"; content: "expand_less" / ""; }
 .hh .hh-front-notes .hh-composer { margin-top: 4px; margin-bottom: 8px; }
 .hh .hh-push { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 16px 0 8px; font-size: .9rem; color: var(--hh-muted); }
 
