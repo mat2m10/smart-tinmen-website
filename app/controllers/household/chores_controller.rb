@@ -68,7 +68,7 @@ class Household::ChoresController < Household::BaseController
         @chore.assignee = current_user
       else
         @chore.restore_attributes(%w[personal assignee_id])
-        @chore.errors.add(:base, "Only your own chores or ones up for grabs can be personal")
+        @chore.errors.add(:base, "Only your own chores or ones up for grabs can be private")
       end
     end
     if @chore.errors.empty? && @chore.save

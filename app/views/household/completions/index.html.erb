@@ -18,7 +18,7 @@
           <span class="hh-chore-title"><%= completion.chore.title %></span>
           <p class="hh-chore-meta">
             <strong><%= completion.user&.display_name || "Someone" %></strong> · <%= completion.completed_on.strftime("%a %-d %b") %>
-            <% if completion.chore.personal %><span class="hh-tag">personal</span><% end %>
+            <% if completion.chore.personal %><span class="hh-tag">private</span><% end %>
             <% if completion.chore.resting? %>· back <%= completion.chore.due_on.strftime("%a %-d %b") %><% end %>
           </p>
         </div>

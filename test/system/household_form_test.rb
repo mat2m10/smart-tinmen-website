@@ -61,7 +61,7 @@ class HouseholdFormTest < ApplicationSystemTestCase
     visit new_household_chore_url
     fill_in "What needs doing", with: "Plan the surprise"
     assert_no_text "Only you see this"
-    find("label", text: "Just me (private)").click
+    find("label", text: "Private: only I see it").click
     assert_text "Only you see this. No message is sent."
     find("button", text: "Tomorrow").click
     assert_field "Date", with: Date.tomorrow.iso8601

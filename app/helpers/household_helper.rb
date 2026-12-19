@@ -31,7 +31,7 @@ module HouseholdHelper
   def chore_who_options(chore)
     others = current_user.home.users.where.not(id: current_user.id).order(:name, :email)
     options = [ [ "Up for grabs", "" ], [ "Me", current_user.id.to_s ], *others.map { |user| [ user.display_name, user.id.to_s ] } ]
-    options << [ "Just me (private)", "just_me" ] if chore.assignee_id_in_database.in?([ nil, current_user.id ])
+    options << [ "Private: only I see it", "just_me" ] if chore.assignee_id_in_database.in?([ nil, current_user.id ])
     options
   end
 
