@@ -117,11 +117,6 @@ body.hh {
 }
 .hh .hh-chip[aria-current="page"] { background: var(--hh-tonal); border-color: var(--hh-tonal); color: var(--hh-on-tonal); padding-left: 8px; }
 .hh .hh-chip .ms { font-size: 18px; }
-/* Category picker on the chore form: chips you tap instead of typing. */
-.hh .hh-choice { display: grid; gap: 6px; }
-.hh .hh-choice-chips { margin: 0; }
-.hh .hh-choice-chips .hh-chip { background: none; cursor: pointer; font-family: var(--hh-font); }
-.hh .hh-choice-chips .hh-chip[aria-pressed="true"] { background: var(--hh-tonal); border-color: var(--hh-tonal); color: var(--hh-on-tonal); }
 
 /* ---------- Messages ---------- */
 /* Fixed at the bottom, right of the Add button: the page keeps its scroll
@@ -264,7 +259,35 @@ body.hh {
 .hh .hh-effort legend { font-weight: 500; font-size: .85rem; color: var(--hh-muted); }
 .hh .hh-form .hh-effort label, .hh .hh-form .hh-check { font-weight: 400; color: var(--hh-ink); display: flex; gap: 8px; align-items: center; font-size: .9rem; }
 .hh input[type="radio"], .hh input[type="checkbox"] { accent-color: var(--hh-primary); width: 18px; height: 18px; }
+/* Who, when and which category: chips you tap instead of typing. */
+.hh .hh-field { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.hh .hh-form .hh-label { font-weight: 500; font-size: .85rem; color: var(--hh-muted); margin-top: 8px; }
+.hh .hh-form .hh-chips { margin: 0; gap: 6px; }
+.hh .hh-form .hh-chip {
+  position: relative; min-height: 44px; min-width: 44px; margin: 0; padding: 6px 12px; justify-content: center;
+  background: none; font: 500 .875rem var(--hh-font); color: var(--hh-muted); cursor: pointer; overflow-wrap: anywhere;
+}
+.hh .hh-form .hh-chip:is([aria-pressed="true"], :has(input:checked)) { background: var(--hh-tonal); border-color: var(--hh-tonal); color: var(--hh-on-tonal); }
+.hh .hh-form .hh-chip:has(input:focus-visible) { outline: 2px solid var(--hh-primary); outline-offset: 2px; }
+/* The radio itself covers the chip but is not drawn. */
+.hh .hh-check input { flex: none; }
+.hh .hh-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.hh .hh-who .hh-who-hint { display: none; margin: 0; }
+.hh .hh-who:has(input[value="just_me"]:checked) .hh-who-hint { display: block; }
+.hh .hh-date { display: flex; flex-wrap: wrap; gap: 6px; }
+.hh .hh-date input { flex: 1 1 130px; width: auto; min-width: 0; min-height: 44px; }
+.hh .hh-options > summary {
+  display: flex; align-items: center; min-height: 44px; margin-top: 4px; color: var(--hh-primary); font-weight: 500; font-size: .9rem; cursor: pointer; list-style: none;
+}
+.hh .hh-options > summary::-webkit-details-marker { display: none; }
+.hh .hh-options > summary::after { content: "expand_more"; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; margin-left: 4px; }
+.hh .hh-options[open] > summary::after { content: "expand_less"; }
+.hh .hh-options > label, .hh .hh-options .hh-row label { display: block; margin-bottom: 6px; }
 .hh .hh-errors { background: var(--hh-danger-bg); color: var(--hh-danger); padding: 12px; border-radius: 8px; }
+.hh .hh-form-actions .hh-btn { min-height: 44px; }
+/* Rails wraps a wrong field in a div: keep the layout as it was. */
+.hh .field_with_errors { display: contents; }
+.hh .hh-errors--field { padding: 8px 12px; font-size: .9rem; }
 .hh .hh-form-actions { display: flex; gap: 8px; align-items: center; margin-top: 16px; }
 
 /* ---------- Notes ---------- */

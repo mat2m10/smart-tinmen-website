@@ -1,4 +1,8 @@
 module HouseholdHelper
+  # The fields of the chore form that show their own error, top to bottom.
+  FOLDED_CHORE_FIELDS = %i[room due_time repeat_unit repeat_every effort].freeze
+  CHORE_FORM_FIELDS = [ :title, :assignee, :base, :due_on, :area, *FOLDED_CHORE_FIELDS ].freeze
+
   def due_label(chore, today = Date.current)
     [ due_day_label(chore, today), chore.due_time ].compact.join(" ")
   end
@@ -19,6 +23,39 @@ module HouseholdHelper
   def agenda_day_label(date, today = Date.current)
     prefix = { 0 => "Today", 1 => "Tomorrow" }[(date - today).to_i]
     [ prefix, date.strftime(prefix ? "%a %-d %b" : "%A %-d %b") ].compact.join(" · ")
+  end
+
+  # Answers to "Who will do it". Someone else's chore can't become private, or it
+  # would vanish for them (ChoresController#update refuses that too).
+  def chore_who_options(chore)
+    others = current_user.home.users.where.not(id: current_user.id).order(:name, :email)
+    options = [ [ "Up for grabs", "" ], [ "Me", current_user.id.to_s ], *others.map { |user| [ user.display_name, user.id.to_s ] } ]
+    options << [ "Just me (private)", "just_me" ] if chore.assignee_id_in_database.in?([ nil, current_user.id ])
+    options
+  end
+
+  # Open when something in there differs from a new chore, or is wrong.
+  def more_options_open?(chore)
+    chore.room.present? || chore.due_time.present? || chore.repeating? || chore.effort != 1 || chore.planning ||
+      chore.notes.present? || chore_error_fields(chore).intersect?(FOLDED_CHORE_FIELDS)
+  end
+
+  def chore_error_fields(chore)
+    CHORE_FORM_FIELDS.select { |field| chore.errors.include?(field) }
+  end
+
+  def chore_field_error(chore, field, label = nil)
+    return unless (message = chore.errors[field].first)
+
+    tag.p([ label, message ].compact.join(" "), id: "chore_#{field}_error", class: "hh-errors hh-errors--field")
+  end
+
+  # Ties a field to its message; the first wrong field gets the focus, which
+  # also scrolls it into view.
+  def chore_error_attributes(chore, field, label: nil)
+    return { aria: { label: label } } unless chore.errors.include?(field)
+
+    { autofocus: chore_error_fields(chore).first == field, aria: { label: label, invalid: true, describedby: "chore_#{field}_error" } }
   end
 
   # Sets --hh-person to the member's own colour; without one the CSS falls back to neutral.
