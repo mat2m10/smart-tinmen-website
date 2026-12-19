@@ -112,11 +112,13 @@ class Chore < ApplicationRecord
 
   # Fixed schedules keep their calendar rhythm (rent on the 25th); the others
   # restart from the day the chore was done (clean the shower a week later).
+  # A round that falls on the day of a late tick stays on the board: the tick
+  # was for the earlier one.
   def next_due_after(on)
     return advance(on) unless fixed_schedule
 
     date = advance(due_on)
-    date = advance(date) while date <= on
+    date = advance(date) while date < on
     date
   end
 

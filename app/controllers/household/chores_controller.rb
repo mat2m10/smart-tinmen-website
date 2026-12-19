@@ -1,6 +1,9 @@
 class Household::ChoresController < Household::BaseController
   BUCKETS = { overdue: "Overdue", today: "Today", week: "This week", later: "Later" }.freeze
 
+  FORM_FIELDS = %i[title notes area room due_on due_time repeat_unit repeat_every fixed_schedule effort planning assignee_id personal].freeze
+  DOUBLE_TAP = 2.minutes
+
   before_action :set_chore, only: %i[edit update destroy complete claim assign]
 
   def index
@@ -25,16 +28,25 @@ class Household::ChoresController < Household::BaseController
     @chore = Chore.new(due_on: Date.current, area: params[:area].presence || "Home & repairs")
   end
 
+  # A double tap on Add sends the form twice. The second one, also when both
+  # arrive at once, gets the same answer but adds and announces nothing.
   def create
     @chore = current_user.home.chores.new(chore_params.merge(created_by: current_user))
     @chore.assignee = current_user if @chore.personal
-    if @chore.save
+    return render(:new, status: :unprocessable_entity) unless @chore.valid?
+
+    added = Home.find(current_user.home_id).with_lock do
+      next false if just_added?(@chore)
+
+      @chore.save!
       Event.log!("chore_added", user: current_user, chore: @chore)
-      notify_others("#{current_user.display_name} added “#{@chore.title}”")
-      redirect_to household_root_path, notice: "Added: #{@chore.title}", status: :see_other
-    else
-      render :new, status: :unprocessable_entity
+      true
     end
+    if added
+      notify_new_owner
+      notify_others("#{current_user.display_name} added “#{@chore.title}”", except: [ current_user, @chore.assignee ])
+    end
+    redirect_to household_root_path, notice: "Added: #{@chore.title}", status: :see_other
   end
 
   def edit
@@ -51,6 +63,7 @@ class Household::ChoresController < Household::BaseController
     end
     if @chore.errors.empty? && @chore.save
       Event.log!("chore_edited", user: current_user, chore: @chore)
+      notify_new_owner if @chore.saved_change_to_assignee_id?
       redirect_to household_root_path, notice: "Saved: #{@chore.title}", status: :see_other
     else
       load_notes
@@ -122,11 +135,27 @@ class Household::ChoresController < Household::BaseController
     @note = Note.new(chore: @chore)
   end
 
+  # The same form sent again: every field equal, not only the title, so the same
+  # task for another day or person is still added.
+  def just_added?(chore)
+    same = chore.attributes.slice(*FORM_FIELDS.map(&:to_s), "home_id", "created_by_id")
+    Chore.pending.where(same).exists?(created_at: DOUBLE_TAP.ago..)
+  end
+
   # One plain sentence, no body: "Sam emptied the dishwasher". Personal
   # chores stay quiet.
-  def notify_others(sentence)
-    ids = @chore.audience(except: current_user).ids
+  def notify_others(sentence, except: current_user)
+    ids = @chore.audience(except: Array(except).compact).ids
     HouseholdPushJob.perform_later(ids, sentence, "", household_root_path) if ids.any?
+  end
+
+  # The form can hand a chore over too: its new owner gets the same sentence
+  # as from the avatar menu.
+  def notify_new_owner
+    owner = @chore.assignee
+    return if owner.nil? || owner == current_user || @chore.personal
+
+    HouseholdPushJob.perform_later([ owner.id ], "#{current_user.display_name} gave you “#{@chore.title}”", "", household_root_path)
   end
 
   def filter_param
@@ -134,6 +163,6 @@ class Household::ChoresController < Household::BaseController
   end
 
   def chore_params
-    params.expect(chore: %i[title notes area room due_on due_time repeat_unit repeat_every fixed_schedule effort planning assignee_id personal])
+    params.expect(chore: FORM_FIELDS)
   end
 end
