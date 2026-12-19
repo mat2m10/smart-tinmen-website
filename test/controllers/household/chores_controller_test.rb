@@ -213,6 +213,23 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_nil chore.reload.assignee
   end
 
+  test "taking, giving and releasing each say who has the chore now" do
+    users(:bob).update!(nickname: "Bob")
+    chore = chores(:toilet)
+    sign_in("alice@example.com")
+    post claim_household_chore_path(chore)
+    assert_equal "Now with #{users(:alice).reload.display_name}", flash[:notice]
+    post assign_household_chore_path(chore), params: { assignee_id: users(:bob).id }
+    assert_equal "Now with Bob", flash[:notice]
+    post claim_household_chore_path(chore)
+    assert_equal "Now with Bob", flash[:notice], "an old page says who has it, not that you took it"
+    post assign_household_chore_path(chore), params: { assignee_id: "" }
+    assert_equal "Now up for grabs", flash[:notice]
+    follow_redirect!
+    assert_select ".hh-flash--notice", text: "Now up for grabs"
+    assert_select "#hh-live[role=status][data-turbo-permanent]", text: ""
+  end
+
   test "a personal chore cannot be given away" do
     chore = chores(:gp)
     chore.update!(personal: true, assignee: users(:alice))

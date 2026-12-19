@@ -98,7 +98,7 @@ class Household::ChoresController < Household::BaseController
       @chore.update!(assignee: current_user)
       Event.log!("chore_claimed", user: current_user, chore: @chore)
     end
-    redirect_to household_root_path(show: filter_param), status: :see_other
+    redirect_to household_root_path(show: filter_param), notice: owner_notice, status: :see_other
   end
 
   # Give the chore to someone (or back to "up for grabs") from the avatar menu.
@@ -115,13 +115,18 @@ class Household::ChoresController < Household::BaseController
         HouseholdPushJob.perform_later([ assignee.id ], "#{current_user.display_name} gave you “#{@chore.title}”", "", household_root_path)
       end
     end
-    redirect_to household_root_path(show: filter_param), status: :see_other
+    redirect_to household_root_path(show: filter_param), notice: owner_notice, status: :see_other
   end
 
   private
 
   def set_chore
     @chore = Chore.visible_to(current_user).find(params[:id])
+  end
+
+  # Who has the chore now, also when the tap changed nothing.
+  def owner_notice
+    @chore.assignee ? "Now with #{@chore.assignee.display_name}" : "Now up for grabs"
   end
 
   def load_notes
