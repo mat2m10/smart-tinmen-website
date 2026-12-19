@@ -184,6 +184,9 @@ body.hh {
 }
 .hh .hh-swipe-action--edit { background: var(--hh-primary); }
 .hh .hh-swipe-action--delete { background: var(--hh-danger); }
+/* A long word or a pasted link breaks instead of running under the buttons beside
+   it, or making the page scroll sideways. */
+.hh :is(.hh-title, .hh-chore-title, .hh-chore-meta, .hh-popover-title, .hh-done, .hh-note-head) { overflow-wrap: anywhere; }
 .hh .hh-chore-title { color: var(--hh-ink); font-weight: 500; text-decoration: none; }
 .hh .hh-chore-meta { color: var(--hh-muted); font-size: .8rem; margin-top: 2px; }
 .hh .hh-due { font-weight: 500; }

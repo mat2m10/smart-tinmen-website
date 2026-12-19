@@ -113,6 +113,34 @@ class HouseholdBoardTest < ApplicationSystemTestCase
     end
   end
 
+  test "a long word or a pasted link never runs under the buttons beside it" do
+    Chore.delete_all
+    long = [ "Verzekeringsmaatschappij bellen", "Arbeidsongeschiktheidsverzekering", "https://www.example.com/a-very-long-path/without_any_spaces/to/break/on?item=1234567890&size=large" ]
+    list = homes(:ours).lists.create!(name: "Groceries")
+    long.each do |title|
+      [ users(:bob), users(:alice), nil ].each { |owner| homes(:ours).chores.create!(title: title, area: "Admin", due_on: Date.current, assignee: owner) }
+      homes(:ours).chores.create!(title: title, area: "Admin", due_on: Date.current, assignee: users(:bob)).complete!(users(:bob))
+      list.items.create!(body: title, added_by: users(:bob))
+      list.items.create!(body: title, added_by: users(:bob), checked_at: Time.current)
+    end
+
+    { household_root_url => 9, household_agenda_url => 9, household_completions_url => 3, household_list_url(list) => 6 }.each do |url, rows|
+      [ 320, 360, 375, 390, 430 ].each do |width|
+        phone(width, 800)
+        visit url
+        assert_selector ".hh-chore, .hh-agenda-item, .hh-item", count: rows
+        assert_no_text_under_controls("#{url} at #{width} px")
+        assert_equal width, page.evaluate_script("document.documentElement.scrollWidth"), "#{url} scrolls sideways at #{width} px"
+      end
+    end
+
+    phone(320, 640)
+    visit household_root_url
+    first(".hh-chore--side", text: long.last).click_on "Done"
+    assert_selector ".hh-flash", text: "Done: https"
+    assert_no_text_under_controls("the message bar")
+  end
+
   test "white initials reach 4.5:1 in every colour, field borders 3:1, and a focused file picker shows a ring" do
     (User::COLORS.keys + [ nil ]).each do |color|
       users(:alice).update!(color: color)
@@ -128,6 +156,24 @@ class HouseholdBoardTest < ApplicationSystemTestCase
   end
 
   private
+
+  # Measures the letters themselves: a word that runs out of its box does not
+  # make the box any wider.
+  def assert_no_text_under_controls(where)
+    overlaps = page.evaluate_script(<<~JS)
+      [...document.querySelectorAll(".hh-chore, .hh-agenda-item, .hh-item, .hh-flash")].flatMap(row => {
+        const controls = [...row.querySelectorAll(".hh-chore-actions > *:not([popover]), .hh-agenda-time, .hh-agenda-item > .hh-avatar, .hh-agenda-item > .hh-free, .hh-item-by, .hh-icon-btn, .hh-flash form button")]
+        return [...row.querySelectorAll(".hh-chore-title, .hh-chore-meta, .hh-item-body, .hh-flash > span")].flatMap(text => {
+          const range = document.createRange()
+          range.selectNodeContents(text)
+          return [...range.getClientRects()].flatMap(a => controls.map(c => c.getBoundingClientRect())
+            .filter(b => b.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)
+            .map(b => `${text.textContent.trim().slice(0, 20)}: ${Math.round(a.right - b.left)} px`))
+        })
+      })
+    JS
+    assert_empty overlaps, "text runs under a control on #{where}"
+  end
 
   # Red, green and blue from 0 to 1; Chrome writes a mixed colour as "color(srgb ...)".
   def css_color(selector, property)
