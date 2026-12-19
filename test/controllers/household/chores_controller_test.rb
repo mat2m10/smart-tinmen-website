@@ -168,6 +168,42 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_nil chore.reload.assignee
   end
 
+  test "adding a chore for someone tells them it is theirs, and the rest that it was added" do
+    sign_in("alice@example.com")
+    form = { title: "Buy stamps", area: "Admin", due_on: Date.current, repeat_unit: "none", repeat_every: 1, effort: 1, assignee_id: users(:bob).id }
+    assert_enqueued_jobs(1, only: HouseholdPushJob) do
+      assert_enqueued_with(job: HouseholdPushJob, args: [ [ users(:bob).id ], "Test gave you “Buy stamps”", "", household_root_path ]) do
+        post household_chores_path, params: { chore: form }
+      end
+    end
+
+    erin = homes(:ours).users.create!(email: "erin@example.com", name: "Erin")
+    assert_enqueued_jobs(2, only: HouseholdPushJob) do
+      assert_enqueued_with(job: HouseholdPushJob, args: [ [ erin.id ], "Test added “Buy tape”", "", household_root_path ]) do
+        post household_chores_path, params: { chore: form.merge(title: "Buy tape") }
+      end
+    end
+  end
+
+  test "changing the owner in the edit form tells the new owner once" do
+    sign_in("alice@example.com")
+    chore = chores(:toilet)
+    assert_enqueued_jobs(1, only: HouseholdPushJob) do
+      assert_enqueued_with(job: HouseholdPushJob, args: [ [ users(:bob).id ], "Test gave you “Clean the toilet”", "", household_root_path ]) do
+        patch household_chore_path(chore), params: { chore: { assignee_id: users(:bob).id } }
+      end
+    end
+    assert_equal users(:bob), chore.reload.assignee
+
+    assert_no_enqueued_jobs(only: HouseholdPushJob) do
+      patch household_chore_path(chore), params: { chore: { assignee_id: users(:bob).id, effort: 2 } } # same owner
+      patch household_chore_path(chore), params: { chore: { assignee_id: users(:alice).id } } # taken back
+      patch household_chore_path(chore), params: { chore: { assignee_id: "" } } # up for grabs
+      patch household_chore_path(chore), params: { chore: { assignee_id: users(:bob).id, personal: "1" } } # personal: stays with Alice
+    end
+    assert_equal users(:alice), chore.reload.assignee
+  end
+
   test "a personal chore cannot be given away" do
     chore = chores(:gp)
     chore.update!(personal: true, assignee: users(:alice))

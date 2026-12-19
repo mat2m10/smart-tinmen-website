@@ -42,7 +42,10 @@ class Household::ChoresController < Household::BaseController
       Event.log!("chore_added", user: current_user, chore: @chore)
       true
     end
-    notify_others("#{current_user.display_name} added “#{@chore.title}”") if added
+    if added
+      notify_new_owner
+      notify_others("#{current_user.display_name} added “#{@chore.title}”", except: [ current_user, @chore.assignee ])
+    end
     redirect_to household_root_path, notice: "Added: #{@chore.title}", status: :see_other
   end
 
@@ -60,6 +63,7 @@ class Household::ChoresController < Household::BaseController
     end
     if @chore.errors.empty? && @chore.save
       Event.log!("chore_edited", user: current_user, chore: @chore)
+      notify_new_owner if @chore.saved_change_to_assignee_id?
       redirect_to household_root_path, notice: "Saved: #{@chore.title}", status: :see_other
     else
       load_notes
@@ -140,9 +144,18 @@ class Household::ChoresController < Household::BaseController
 
   # One plain sentence, no body: "Sam emptied the dishwasher". Personal
   # chores stay quiet.
-  def notify_others(sentence)
-    ids = @chore.audience(except: current_user).ids
+  def notify_others(sentence, except: current_user)
+    ids = @chore.audience(except: Array(except).compact).ids
     HouseholdPushJob.perform_later(ids, sentence, "", household_root_path) if ids.any?
+  end
+
+  # The form can hand a chore over too: its new owner gets the same sentence
+  # as from the avatar menu.
+  def notify_new_owner
+    owner = @chore.assignee
+    return if owner.nil? || owner == current_user || @chore.personal
+
+    HouseholdPushJob.perform_later([ owner.id ], "#{current_user.display_name} gave you “#{@chore.title}”", "", household_root_path)
   end
 
   def filter_param
