@@ -34,6 +34,15 @@ port ENV.fetch("PORT", 3000)
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 
+# The household app's morning reminder runs on a thread in this process, so it
+# needs no worker dyno or add-on. HOUSEHOLD_REMINDERS=off leaves it out. A
+# problem here is logged and never keeps the site from starting.
+after_booted do
+  Household::ReminderClock.start if defined?(Rails) && Rails.env.production?
+rescue StandardError, LoadError => e
+  warn "Reminder clock not started: #{e.class}"
+end
+
 # Run the Solid Queue supervisor inside of Puma for single-server deployments.
 plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
 

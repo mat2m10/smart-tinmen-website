@@ -1,9 +1,11 @@
 require "test_helper"
+require_relative "../../support/database_lock_helper"
 
 # Two Add requests at the same moment, each on its own database connection.
 # That needs committed rows, so this class runs without the usual transaction
 # and cleans up after itself.
 class Household::DoubleAddTest < ActionDispatch::IntegrationTest
+  include DatabaseLockHelper
   self.use_transactional_tests = false
 
   TITLE = "Added twice at once"
@@ -30,29 +32,12 @@ class Household::DoubleAddTest < ActionDispatch::IntegrationTest
     # While this holds the home's row, both requests get as far as they can.
     requests = homes(:ours).with_lock do
       threads = phones.map { |phone| Thread.new { phone.post household_chores_path, params: { chore: form } } }
-      wait_until { waiting_for_a_lock == 2 }
+      wait_for_blocked_connections(2)
       threads
     end
 
     assert_equal [ 303, 303 ], requests.map(&:value)
     assert_equal 1, Chore.where(title: TITLE).count
     assert_equal 1, Event.where(summary: TITLE).count
-  end
-
-  private
-
-  # Inside a transaction Postgres keeps showing the first snapshot of its
-  # activity view, so drop that before each look.
-  def waiting_for_a_lock
-    Chore.connection.execute("SELECT pg_stat_clear_snapshot()")
-    Chore.connection.select_value("SELECT COUNT(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'")
-  end
-
-  def wait_until
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
-    until yield
-      flunk "the two requests never met at the lock" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-      sleep 0.02
-    end
   end
 end
