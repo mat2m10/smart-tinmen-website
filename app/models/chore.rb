@@ -40,6 +40,7 @@ class Chore < ApplicationRecord
   validate :assignee_lives_here
   # A personal chore belongs to one person and only they see it.
   validates :assignee, presence: { message: "is needed for a personal task" }, if: :personal
+  validate :stays_shared_with_others_work, if: -> { persisted? && personal && personal_changed? && assignee_id }
   # Optional time of day ("14:30") for appointments; without it a chore is all-day.
   validates :due_time, format: { with: /\A([01]\d|2[0-3]):[0-5]\d\z/ }, allow_nil: true
 
@@ -231,6 +232,14 @@ class Chore < ApplicationRecord
 
   def assignee_lives_here
     errors.add(:assignee, "is not in this household") if assignee && assignee.home_id != home_id
+  end
+
+  # A personal chore's ticks count for no one and go when it is deleted, so
+  # what someone else did on it would disappear.
+  def stays_shared_with_others_work
+    return if completions.where.not(user_id: assignee_id).or(completions.where(user_id: nil)).none?
+
+    errors.add(:personal, "Someone else has done this one, so it stays shared. Add a new private task instead.")
   end
 
   def sync_calendar

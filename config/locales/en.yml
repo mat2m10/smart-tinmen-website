@@ -29,3 +29,10 @@
 
 en:
   hello: "Hello world"
+  activerecord:
+    errors:
+      models:
+        chore:
+          attributes:
+            personal:
+              format: "%{message}"

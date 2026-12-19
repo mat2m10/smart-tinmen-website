@@ -64,6 +64,31 @@ class ChoreTest < ActiveSupport::TestCase
     assert_equal thursday, daily.next_due_after(wednesday)
   end
 
+  test "a chore someone else has done can't become personal, one you did yourself or nobody did can" do
+    stays = "Someone else has done this one, so it stays shared. Add a new private task instead."
+    chore = chores(:toilet)
+    chore.complete!(users(:alice))
+    chore.complete!(users(:bob))
+    assert_not chore.update(personal: true, assignee: users(:alice))
+    assert_equal [ stays ], chore.errors[:personal]
+    assert_equal [ stays ], chore.errors.full_messages
+    assert_not chore.reload.personal
+
+    chore.completions.where(user: users(:bob)).update_all(user_id: nil) # someone who left
+    assert_not chore.update(personal: true, assignee: users(:alice))
+    chore.reload.completions.where(user_id: nil).delete_all
+    assert chore.update(personal: true, assignee: users(:alice))
+    assert chores(:rent).update(personal: true, assignee: users(:alice))
+  end
+
+  test "a personal chore from before that rule can still be edited and done" do
+    chore = chores(:toilet)
+    chore.complete!(users(:bob))
+    chore.update_columns(personal: true, assignee_id: users(:alice).id)
+    assert chore.reload.update(title: "Still mine")
+    assert chore.complete!(users(:alice))
+  end
+
   test "a one-off chore is closed when done" do
     chore = chores(:gp)
     chore.complete!(users(:alice))

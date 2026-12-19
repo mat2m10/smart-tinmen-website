@@ -79,6 +79,15 @@ class Household::ApiTest < ActionDispatch::IntegrationTest
     assert_not chore.reload.taken
   end
 
+  test "a chore someone else has done can't be made personal" do
+    chore = chores(:toilet)
+    chore.complete!(users(:bob))
+    patch household_api_chore_path(chore), headers: auth, as: :json, params: { chore: { personal: true, assignee_email: "alice@example.com" } }
+    assert_response :unprocessable_entity
+    assert_equal [ "Someone else has done this one, so it stays shared. Add a new private task instead." ], response.parsed_body["errors"]
+    assert_not chore.reload.personal
+  end
+
   test "rejects an unknown assignee and invalid data" do
     post household_api_chores_path, headers: auth, as: :json, params: { chore: { title: "x", area: "Cleaning", due_on: Date.current, assignee_email: "nobody@example.com" } }
     assert_response :unprocessable_entity
