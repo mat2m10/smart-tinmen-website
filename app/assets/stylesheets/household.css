@@ -282,7 +282,12 @@ body.hh {
   position: relative; min-height: 44px; min-width: 44px; margin: 0; padding: 6px 12px; justify-content: center;
   background: none; font: 500 .875rem var(--hh-font); color: var(--hh-muted); cursor: pointer; overflow-wrap: anywhere;
 }
-.hh .hh-form .hh-chip:is([aria-pressed="true"], :has(input:checked)) { background: var(--hh-tonal); border-color: var(--hh-tonal); color: var(--hh-on-tonal); }
+.hh .hh-form .hh-chip:is([aria-pressed="true"], :has(input:checked)) { background: var(--hh-tonal); border-color: var(--hh-field); color: var(--hh-on-tonal); }
+/* The check mark sits on the corner, so choosing a chip moves nothing. */
+.hh .hh-form .hh-chip:is([aria-pressed="true"], :has(input:checked))::after {
+  content: "check"; content: "check" / ""; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--hh-primary); color: var(--hh-on-primary); font: 700 14px/18px "Material Symbols Rounded"; text-align: center; overflow: hidden; pointer-events: none;
+}
 .hh .hh-form .hh-chip:has(input:focus-visible) { outline: 2px solid var(--hh-primary); outline-offset: 2px; }
 /* The radio itself covers the chip but is not drawn. */
 .hh .hh-check input { flex: none; }

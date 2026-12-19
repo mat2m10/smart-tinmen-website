@@ -42,6 +42,21 @@ class HouseholdFormTest < ApplicationSystemTestCase
     end
   end
 
+  test "the chosen chip has a check mark, and choosing another moves nothing" do
+    phone(320, 700)
+    visit new_household_chore_url
+    places = -> { page.evaluate_script("[...document.querySelectorAll('.hh-form .hh-chip')].map(c => [c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight])") }
+    marked = -> { page.evaluate_script("[...document.querySelectorAll('.hh-form .hh-chip')].filter(c => getComputedStyle(c, '::after').content.startsWith('\"check\"')).map(c => c.innerText)") }
+    before = places.call
+    assert_equal [ "Up for grabs", "Someday", "Home & repairs" ], marked.call
+    find("label", text: "Bob").click
+    find("button", text: "Tomorrow").click
+    find("button", text: "Food").click
+    assert_equal [ "Bob", "Tomorrow", "Food" ], marked.call
+    assert_equal before, places.call
+    assert_equal "Food", find("button", text: "Food").native.accessible_name
+  end
+
   test "one tap for who, for the date and for the category" do
     visit new_household_chore_url
     fill_in "What needs doing", with: "Plan the surprise"
