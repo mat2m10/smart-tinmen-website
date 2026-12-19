@@ -27,7 +27,7 @@
 <% Household::ChoresController::BUCKETS.each do |key, label| %>
   <% chores = @buckets[key] %>
   <% next if chores.blank? %>
-  <% if key == :later %>
+  <% if key.in?(%i[later someday]) %>
     <details class="hh-group">
       <summary><h2><%= label %> <span class="hh-count"><%= chores.size %></span></h2></summary>
       <ul class="hh-list"><%= render partial: "chore", collection: chores %></ul>

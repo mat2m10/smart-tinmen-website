@@ -77,6 +77,38 @@ class ChoreTest < ActiveSupport::TestCase
     assert_equal :week, chore.bucket(today)
     chore.due_on = today + 7
     assert_equal :later, chore.bucket(today)
+    chore.due_on = nil
+    assert_equal :someday, chore.bucket(today)
+  end
+
+  test "only a one-off chore without a time can do without a date" do
+    chore = chores(:gp)
+    assert chore.update(due_on: nil)
+    assert_not chore.update(due_time: "10:00")
+    assert_equal [ "Due on is needed for a task that repeats or has a time" ], chore.errors.full_messages
+    chore.reload
+    Chore::REPEAT_UNITS.without("none").each do |unit|
+      assert_not chore.update(repeat_unit: unit), unit
+      assert chore.errors[:due_on].any?, unit
+      chore.reload
+    end
+  end
+
+  test "a chore without a date can be ticked and taken back" do
+    chore = chores(:gp)
+    chore.update!(due_on: nil)
+    tick = chore.complete!(users(:bob))
+    assert chore.reload.done_at
+    assert_not chore.resting?
+    assert chore.undo!(tick)
+    assert_nil chore.reload.done_at
+    assert_nil chore.due_on
+  end
+
+  test "taking the date and time off an appointment removes its calendar event" do
+    chore = chores(:gp)
+    chore.update!(due_time: "09:00")
+    assert_enqueued_with(job: HouseholdCalendarJob, args: [ chore.id ]) { chore.update!(due_time: nil, due_on: nil) }
   end
 
   test "needs an area, keeps room names short, rejects an assignee that does not exist" do

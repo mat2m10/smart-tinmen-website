@@ -29,7 +29,8 @@ class Chore < ApplicationRecord
   before_destroy -> { remarks.destroy_all if personal }, prepend: true
 
   validates :title, presence: true, length: { maximum: 200 }
-  validates :due_on, presence: true
+  # No date means "someday". A repeating chore and an appointment can't do without.
+  validates :due_on, presence: { message: "is needed for a task that repeats or has a time" }, if: -> { repeating? || due_time }
   validates :area, presence: true, length: { maximum: 40 }
   validates :room, length: { maximum: 40 }
   validates :repeat_unit, inclusion: { in: REPEAT_UNITS }
@@ -48,17 +49,22 @@ class Chore < ApplicationRecord
   normalizes :due_time, with: ->(value) { (match = value.strip.match(/\A(\d{1,2}):(\d{2})(:\d{2})?\z/)) ? format("%02d:%s", match[1].to_i, match[2]) : value.strip.presence }
 
   # Timed chores are appointments and get an event in the shared Google Calendar.
-  CALENDAR_FIELDS = %w[title notes area room due_on due_time assignee_id personal].freeze
+  CALENDAR_FIELDS = %w[title notes area room due_on due_time assignee_id personal deleted_at].freeze
   after_commit :sync_calendar, on: %i[create update], if: -> { home.assistant? && (due_time || due_time_before_last_save) && saved_changes.keys.intersect?(CALENDAR_FIELDS) }
   # A second after_commit naming the same method would replace the first.
   after_destroy_commit -> { HouseholdCalendarJob.perform_later(id) }, if: -> { home.assistant? && due_time }
 
-  scope :pending, -> { where(done_at: nil) }
+  # Deleted with ticks on it: hidden everywhere, but its ticks still count (see remove!).
+  scope :kept, -> { where(deleted_at: nil) }
+  scope :pending, -> { kept.where(done_at: nil) }
+  scope :dated, -> { where.not(due_on: nil) }
   scope :finished, -> { where.not(done_at: nil) }
   scope :shared, -> { where(personal: false) }
   # Everything a member may see: only their own home, and within it the shared
-  # chores and their own personal ones. Screens start from this scope.
-  scope :visible_to, ->(user) { where(home_id: user.home_id, personal: false).or(where(home_id: user.home_id, assignee: user)) }
+  # chores and their own personal ones. Screens start from this scope. For
+  # ticks use Completion.visible_to, which keeps those of deleted chores.
+  scope :visible_to, ->(user) { with_deleted_visible_to(user).kept }
+  scope :with_deleted_visible_to, ->(user) { where(home_id: user.home_id, personal: false).or(where(home_id: user.home_id, assignee: user)) }
 
   def self.area_options
     (DEFAULT_AREAS + distinct.pluck(:area)).uniq.sort
@@ -80,7 +86,7 @@ class Chore < ApplicationRecord
   # A repeating chore that was ticked off stays off the board until it is due
   # again, like a finished one-off. Editing it (a new date, say) brings it back.
   def resting?(today = Date.current)
-    return false unless repeating? && due_on > today
+    return false unless repeating? && !deleted_at? && due_on > today
 
     last = completions.max_by(&:created_at)
     last.present? && last.created_at >= updated_at - 1.second
@@ -95,13 +101,30 @@ class Chore < ApplicationRecord
     end
   end
 
+  # Deletes the chore. A shared one that was ticked before is only hidden, so
+  # the work done on it stays in the balance and on the Done page. It is also
+  # marked done: code from before deleted_at then keeps it off the board too.
+  # Skips validations: an old chore that no longer passes them can still go.
+  def remove!
+    with_lock do
+      next destroy! if personal || completions.none?
+      next if deleted_at?
+
+      remarks.update_all(chore_id: nil) # loose notes from here on, as after a real delete
+      now = Time.current
+      self.deleted_at = now
+      self.done_at ||= now
+      save!(validate: false)
+    end
+  end
+
   # Takes a tick back. Only the latest one puts the chore back as it was
   # (also over a date edited by hand since); an older one just leaves the
   # history. Ticks from before previous_due_on existed fall back to the day done.
-  # Returns whether the chore came back.
+  # A deleted chore stays deleted. Returns whether the chore came back.
   def undo!(completion)
     transaction do
-      latest = completion == completions.order(:created_at, :id).last
+      latest = !deleted_at? && completion == completions.order(:created_at, :id).last
       if latest
         update!(done_at: nil, due_on: completion.previous_due_on || (repeating? ? completion.completed_on : due_on))
       end
@@ -139,7 +162,8 @@ class Chore < ApplicationRecord
   end
 
   def bucket(today = Date.current)
-    if due_on < today then :overdue
+    if due_on.nil? then :someday
+    elsif due_on < today then :overdue
     elsif due_on == today then :today
     elsif due_on <= today + 6 then :week
     else :later

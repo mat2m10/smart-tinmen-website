@@ -1,6 +1,6 @@
 class Household::ChoresController < Household::BaseController
   # The sections of the board, top to bottom: today first, old chores below this week.
-  BUCKETS = { today: "Today", week: "This week", overdue: "Overdue", later: "Later" }.freeze
+  BUCKETS = { today: "Today", week: "This week", overdue: "Overdue", later: "Later", someday: "Someday" }.freeze
 
   FORM_FIELDS = %i[title notes area room due_on due_time repeat_unit repeat_every fixed_schedule effort planning assignee_id personal].freeze
   DOUBLE_TAP = 2.minutes
@@ -18,11 +18,12 @@ class Household::ChoresController < Household::BaseController
     @buckets = shared.group_by(&:bucket)
 
     # The balance compares shared work only; personal chores count for no one.
+    # Work on a chore that was deleted later still counts.
     recent = Completion.where(completed_on: 30.days.ago.to_date.., chore: current_user.home.chores.shared)
     @users = current_user.home.users.order(:name, :email)
     @effort = recent.group(:user_id).sum(:effort)
     @planning = recent.where(planning: true).group(:user_id).count
-    @recently_done = Completion.where(chore: Chore.visible_to(current_user)).includes(:chore, :user).order(created_at: :desc).limit(8)
+    @recently_done = Completion.visible_to(current_user).includes(:chore, :user).order(created_at: :desc).limit(8)
     @note = Note.new
   end
 
@@ -74,9 +75,8 @@ class Household::ChoresController < Household::BaseController
   end
 
   def destroy
-    @chore.destroy!
+    @chore.remove!
     Event.log!("chore_deleted", user: current_user, chore: @chore)
-    # Its ticks go with it (dependent: :destroy), so its points leave the balance too.
     redirect_to household_root_path(show: filter_param), notice: "Deleted: #{@chore.title}", status: :see_other
   end
 
@@ -85,7 +85,7 @@ class Household::ChoresController < Household::BaseController
   # It always counts for whoever taps Done; the Done page can change who did it.
   def complete
     done = @chore.with_lock do
-      next false if @chore.done_at? || (params[:seen].present? && params[:seen].to_i != @chore.completions.count)
+      next false if @chore.done_at? || @chore.deleted_at? || (params[:seen].present? && params[:seen].to_i != @chore.completions.count)
 
       completion = @chore.complete!(current_user)
       Event.log!("chore_done", user: current_user, chore: @chore)
@@ -106,7 +106,7 @@ class Household::ChoresController < Household::BaseController
     return redirect_to(household_root_path(show: filter_param), status: :see_other) if @chore.personal
 
     @chore.with_lock do
-      next if @chore.assignee_id
+      next if @chore.assignee_id || @chore.deleted_at?
 
       @chore.update!(assignee: current_user)
       Event.log!("chore_claimed", user: current_user, chore: @chore)
@@ -124,9 +124,7 @@ class Household::ChoresController < Household::BaseController
       @chore.update!(assignee: assignee)
       Event.log!(assignee ? "chore_assigned" : "chore_released", user: current_user, chore: @chore,
                  summary: assignee && "#{@chore.title} (to #{assignee.display_name})")
-      if assignee && assignee != current_user
-        HouseholdPushJob.perform_later([ assignee.id ], "#{current_user.display_name} gave you “#{@chore.title}”", "", household_root_path)
-      end
+      notify_new_owner
     end
     redirect_to household_root_path(show: filter_param), notice: owner_notice, status: :see_other
   end
@@ -148,10 +146,11 @@ class Household::ChoresController < Household::BaseController
   end
 
   # The same form sent again: every field equal, not only the title, so the same
-  # task for another day or person is still added.
+  # task for another day or person is still added. So is a repeating chore that
+  # was ticked in the meantime: that one has left the board.
   def just_added?(chore)
     same = chore.attributes.slice(*FORM_FIELDS.map(&:to_s), "home_id", "created_by_id")
-    Chore.pending.where(same).exists?(created_at: DOUBLE_TAP.ago..)
+    Chore.pending.where(same).where.missing(:completions).exists?(created_at: DOUBLE_TAP.ago..)
   end
 
   # One plain sentence, no body: "Sam emptied the dishwasher". Personal
@@ -161,8 +160,7 @@ class Household::ChoresController < Household::BaseController
     HouseholdPushJob.perform_later(ids, sentence, "", household_root_path) if ids.any?
   end
 
-  # The form can hand a chore over too: its new owner gets the same sentence
-  # as from the avatar menu.
+  # Whoever is given a chore hears about it, from the menu or from the form.
   def notify_new_owner
     owner = @chore.assignee
     return if owner.nil? || owner == current_user || @chore.personal

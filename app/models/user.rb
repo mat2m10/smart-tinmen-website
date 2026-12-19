@@ -77,9 +77,10 @@ class User < ApplicationRecord
 
   # The number on the app icon: every open chore that is yours, also the ones
   # due later (you can often do them early), plus what is up for grabs by
-  # today. A ticked repeating chore resting until its next date is left out.
+  # today. A ticked repeating chore resting until its next date is left out, and
+  # so are chores without a date: those can wait.
   def badge_count(today = Date.current)
-    chores = Chore.visible_to(self).pending
+    chores = Chore.visible_to(self).pending.dated
     chores.where(assignee_id: id).or(chores.where(assignee_id: nil, due_on: ..today))
           .includes(:completions).count { |chore| !chore.resting?(today) }
   end

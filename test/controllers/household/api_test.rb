@@ -45,6 +45,19 @@ class Household::ApiTest < ActionDispatch::IntegrationTest
     assert_equal "10:00", response.parsed_body["due_time"]
   end
 
+  test "a chore can have no date" do
+    post household_api_chores_path, headers: auth, as: :json, params: { chore: { title: "Sort the photos", area: "Admin", due_on: nil } }
+    assert_response :created
+    assert_nil response.parsed_body.fetch("due_on")
+    get household_api_chores_path, headers: auth
+    assert_nil response.parsed_body.find { |c| c["title"] == "Sort the photos" }.fetch("due_on")
+    chore = Chore.find_by!(title: "Sort the photos")
+    patch household_api_chore_path(chore), headers: auth, as: :json, params: { chore: { due_time: "10:00" } }
+    assert_response :unprocessable_entity
+    patch household_api_chore_path(chore), headers: auth, as: :json, params: { chore: { due_on: Date.tomorrow, due_time: "10:00" } }
+    assert_response :success
+  end
+
   test "rejects an unknown assignee and invalid data" do
     post household_api_chores_path, headers: auth, as: :json, params: { chore: { title: "x", area: "Cleaning", due_on: Date.current, assignee_email: "nobody@example.com" } }
     assert_response :unprocessable_entity
