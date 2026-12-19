@@ -349,3 +349,4 @@ body.hh {
 .hh .hh-item--ticked .hh-item-body { text-decoration: line-through; color: var(--hh-muted); }
 .hh .hh-item--ticked .hh-item-tick .ms { color: var(--hh-muted); }
 .hh .hh-item-by { display: inline-flex; }
+.hh .hh-item-by:last-child { margin-right: 8px; }

@@ -4,5 +4,6 @@
     <span class="hh-item-body"><%= item.body %></span>
   <% end %>
   <% if item.added_by %><span class="hh-item-by"><%= avatar(item.added_by, small: true, title: "Added by #{item.added_by.display_name}") %></span><% end %>
-  <%= button_to household_list_item_path(list, item), method: :delete, class: "hh-icon-btn", aria: { label: "Remove #{item.body}" } do %><span class="ms" aria-hidden="true">close</span><% end %>
+  <%# Only on ticked items: one slip while shopping must not delete from a shared list. %>
+  <% if item.ticked? %><%= button_to household_list_item_path(list, item), method: :delete, class: "hh-icon-btn", aria: { label: "Remove #{item.body}" } do %><span class="ms" aria-hidden="true">close</span><% end %><% end %>
 </li>

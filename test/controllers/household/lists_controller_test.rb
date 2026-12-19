@@ -78,6 +78,16 @@ class Household::ListsControllerTest < ActionDispatch::IntegrationTest
     assert_empty list.items.reload
   end
 
+  test "only ticked items have a cross to remove them" do
+    list = homes(:ours).lists.create!(name: "Groceries")
+    list.items.create!(body: "Milk")
+    list.items.create!(body: "Eggs", checked_at: Time.current)
+    sign_in("alice@example.com")
+    get household_list_path(list)
+    assert_select "button[aria-label='Remove Milk']", count: 0
+    assert_select ".hh-items--ticked button[aria-label='Remove Eggs']", count: 1
+  end
+
   test "an empty item is refused" do
     list = homes(:ours).lists.create!(name: "Groceries")
     sign_in("alice@example.com")
