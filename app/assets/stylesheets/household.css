@@ -130,14 +130,15 @@ body.hh {
   position: fixed; z-index: 6; left: calc(max(16px, 50vw - 344px) + 124px); right: max(16px, calc(50vw - 344px));
   bottom: calc(24px + env(safe-area-inset-bottom)); min-height: 56px;
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 16px;
-  border-radius: 16px; background: var(--hh-tonal); color: var(--hh-on-tonal); box-shadow: 0 4px 20px rgba(94, 75, 60, .3);
+  border-radius: 16px; font-size: .9rem; line-height: 1.35; background: var(--hh-tonal); color: var(--hh-on-tonal); box-shadow: 0 4px 20px rgba(94, 75, 60, .3);
 }
 .hh .hh-flash span { min-width: 0; overflow-wrap: anywhere; }
-/* A long chore title must not fill the screen; problems are shown in full. */
-.hh .hh-flash--notice span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+/* Next to Undo a long title is cut: nothing follows it. Other messages can end
+   in something that matters ("It is back on the list"), so they show in full. */
+.hh .hh-flash:has(form) span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .hh .hh-flash form { flex: none; }
 .hh .hh-flash .hh-btn { min-height: 44px; font-weight: 700; }
-.hh .hh-page:has(.hh-flash) { padding-bottom: calc(136px + env(safe-area-inset-bottom)); }
+.hh .hh-page:has(.hh-flash) { padding-bottom: calc(220px + env(safe-area-inset-bottom)); }
 .hh .hh-flash--alert { background: var(--hh-danger-bg); color: var(--hh-danger); }
 .hh .hh-empty, .hh .hh-hint { color: var(--hh-muted); font-size: .875rem; margin-top: 8px; }
 .hh .hh-intro { margin: -8px 0 16px; }

@@ -33,6 +33,22 @@ class HouseholdBoardTest < ApplicationSystemTestCase
     end
   end
 
+  test "the end of a message is readable, also with a 100-character title at 320 px" do
+    @last.update!(title: "Ask the plumber " + "about the old tap " * 4 + "in the kitchen")
+    @last.update!(title: @last.title.ljust(100, "x"))
+    phone(320, 640)
+    visit household_root_url
+    find("li.hh-swipe", text: @last.title).click_on "Done"
+    within(".hh-flash") { click_on "Undo" }
+    assert_selector ".hh-flash", text: "It is back on the list"
+    hidden = page.evaluate_script("(s => s.scrollHeight - s.clientHeight)(document.querySelector('.hh-flash span'))")
+    assert_operator hidden, :<=, 1
+    _, top, _, bottom = edges(".hh-flash")
+    assert top >= 0 && bottom <= 640
+    scroll_to :bottom
+    assert_operator edges(".hh-balance").last, :<=, edges(".hh-flash")[1]
+  end
+
   test "Hand over opens the menu, changes nothing itself, and the choice is confirmed" do
     @last.update!(assignee: users(:alice))
     visit household_root_url
