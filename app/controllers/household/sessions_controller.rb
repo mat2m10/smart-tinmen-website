@@ -29,10 +29,11 @@ class Household::SessionsController < Household::BaseController
   # A signed-out phone gets no more notifications: the button sends its push
   # endpoint along, and the login page drops the subscription in the browser.
   def destroy
-    forget_this_phone
+    notice = "Signed out."
+    notice += " This phone gets no more notifications. After signing in, you can turn them on again in Profile." if forget_this_phone
     reset_session
     flash[:signed_out] = true
-    redirect_to household_login_path, notice: "Signed out.", status: :see_other
+    redirect_to household_login_path, notice: notice, status: :see_other
   end
 
   private

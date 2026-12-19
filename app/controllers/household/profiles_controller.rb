@@ -19,6 +19,9 @@ class Household::ProfilesController < Household::BaseController
   def saved_notice
     return "Profile saved" unless params[:user].key?(:morning_reminder)
 
-    current_user.morning_reminder ? "Morning reminder is on" : "Morning reminder is off"
+    return "Morning reminder is off" unless current_user.morning_reminder
+    return "Morning reminder is on" if current_user.push_subscriptions.any?
+
+    "Morning reminder is on, but it can't reach you yet: turn on notifications on your phone too"
   end
 end

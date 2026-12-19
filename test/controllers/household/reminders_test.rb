@@ -85,6 +85,7 @@ class Household::RemindersTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{household_logout_path}'][data-controller=signout] input[name=endpoint]", 2
 
     delete household_logout_path, params: { endpoint: this_phone.endpoint }
+    assert_equal "Signed out. This phone gets no more notifications. After signing in, you can turn them on again in Profile.", flash[:notice]
     assert_equal [ other_phone, bobs ].sort_by(&:id), PushSubscription.order(:id).to_a
     follow_redirect!
     assert_select ".hh-login[data-controller=signout][data-signout-forget-value=true]"
@@ -102,6 +103,7 @@ class Household::RemindersTest < ActionDispatch::IntegrationTest
     assert PushSubscription.exists?(bobs.id)
     sign_in("alice@example.com")
     delete household_logout_path
+    assert_equal "Signed out.", flash[:notice]
     assert_redirected_to household_login_path
     delete household_logout_path, params: { endpoint: bobs.endpoint }
     assert_redirected_to household_login_path
