@@ -6,16 +6,16 @@ slug: 6dof-miniature-tracking
 published: false
 title: 6DoF tracking of tabletop miniatures
 kicker: Studio build · computer vision
-summary: "Printed markers on a hexagonal base let an ordinary camera tell where a miniature is and how it is turned."
-updated: 2026-12-11
+summary: "A prototype that uses printed markers on a hexagonal base so an ordinary camera can estimate where a miniature is and how it is turned."
+updated: 2026-12-19
 card: miniature-tracking
 sections:
   - id: problem
     heading: The problem
     paragraphs:
       # mini_orienter: README
-      - "A painted miniature is small, turns in the hand and has few features a camera can lock onto. We want to know its position and its rotation, six degrees of freedom, from an ordinary camera."
-      - "One use is already in code: keep a miniature still in a painting video by undoing its motion frame by frame."
+      - "A painted miniature is small, turns in the hand and has few features a camera can lock onto. We want to know where it is and how it is turned, from an ordinary camera. Together that is six numbers: six degrees of freedom, or 6DoF."
+      - "One use is already in the code: stabilising a painting video. The code undoes the miniature's motion frame by frame, to keep it still in the picture."
   - id: how
     heading: How it works
     steps:
@@ -24,27 +24,27 @@ sections:
       # detect_custom_aruco: calibrate_camera.py
       - { title: Calibrate the camera, text: "A chessboard calibration measures the camera's focal length and lens distortion.", public: true }
       # mini_orienter: stabilise_aruco.py
-      - { title: Solve the pose, text: "In each frame a visible marker is detected and its four corners give the pose of the base, with optional smoothing between frames.", public: true }
+      - { title: Find the pose, text: "In each frame the code looks for a visible marker. Its four corners give the pose of the base. Smoothing between frames is optional.", public: true }
       # mini_orienter: pose_export.py
       - { title: Export, text: "The pose per frame is written to CSV or JSON, and the video can be stabilised around the miniature.", public: true }
       # C23
-      - { title: Drive a 3D model, text: "Next step: use the pose to move a 3D model of the figurine.", public: false }
+      - { title: Drive a 3D model, text: "Next step: use the pose to move a 3D model of the miniature.", public: false }
   - id: status
     heading: Where it stands
     paragraphs:
       # mini_orienter: README, tests and CI
       - "The tracker is an experimental prototype. It has unit tests on synthetic data that run on every change, and it has not yet been validated on a real recording."
-      - "Next: a public benchmark, a rendered miniature turning by known angles, so the pose error can be measured and published with its conditions."
+      - "Next, we want a public benchmark: a rendered miniature turning by known angles, so we can measure the pose error and publish it with the conditions it was measured in."
   - id: limits
     heading: Limits, said plainly
     paragraphs:
-      - "The pose comes from one marker at a time, so a marker seen at a steep angle gives a noisy pose. Small markers in a wide shot read badly. Seen from straight above, the faces of a hexagonal base are nearly edge-on."
+      - "The pose comes from one marker at a time. When that marker faces the camera almost straight on, its tilt is hard to judge, so the rotation is less accurate. Small markers in a wide shot read badly. Seen from straight above, the faces of a hexagonal base are nearly edge-on, so their markers are hard to read."
 repos:
   - { name: generate_aruco, url: "https://github.com/mat2m10/generate_aruco", does: "Print-ready ArUco marker sheets at exact size for a hexagonal base.", lacks: "Any tracking: it only makes the markers." }
   - { name: detect_custom_aruco, url: "https://github.com/mat2m10/detect_custom_aruco", does: "Chessboard calibration and per-marker pose extraction.", lacks: "A combined pose over several markers." }
-  - { name: mini_orienter, url: "https://github.com/mat2m10/mini_orienter", does: "Video stabiliser with hexagonal marker layouts, pose export and tests.", lacks: "Validation on real footage and an accuracy benchmark." }
+  - { name: mini_orienter, url: "https://github.com/mat2m10/mini_orienter", does: "Video stabiliser for markers around a base or handle (four faces by default, six for the hexagon), with pose export and tests.", lacks: "Validation on real footage and an accuracy benchmark." }
 figures: []
 # Candidate image, rendered from generate_aruco's markers.pdf (width/height to fill in):
 # - { asset: case_studies/aruco-sheet.png, alt: "Printable sheet of six black-and-white square ArUco markers with cut lines.", width:, height: }
 images: []
-cta: { heading: "Need pose tracking for small objects?", text: "Tell us what has to be tracked, how fast, and how precisely." }
+cta: { heading: "Need to track small objects on camera?", text: "Tell us what has to be tracked, how fast, and how precisely." }
