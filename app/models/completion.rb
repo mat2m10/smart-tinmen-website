@@ -3,6 +3,8 @@
 class Completion < ApplicationRecord
   belongs_to :chore
   belongs_to :user, optional: true
+  # Who had taken the chore for this round, when Done put it back up for grabs.
+  belongs_to :taken_by, class_name: "User", optional: true
 
   # The Done page lists this many days; older ticks stay for the balance.
   RECENT_DAYS = 21

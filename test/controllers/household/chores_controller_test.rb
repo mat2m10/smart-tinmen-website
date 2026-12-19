@@ -385,6 +385,39 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "I'll do it holds for one round; the form and the menu hold for every round" do
+    sign_in("alice@example.com")
+    chore = chores(:toilet)
+    done = -> { post complete_household_chore_path(chore), params: { seen: chore.completions.count } }
+    due_again = -> { chore.reload.update!(due_on: Date.current) }
+
+    post claim_household_chore_path(chore)
+    # Saving the form with the owner unchanged is not a choice for good.
+    patch household_chore_path(chore), params: { chore: { title: chore.title, assignee_id: users(:alice).id, effort: 2 } }
+    assert chore.reload.taken
+    done.call
+    assert_nil chore.reload.assignee
+    delete household_completion_path(chore.completions.last, return_to: "board")
+    assert_equal users(:alice), chore.reload.assignee
+    done.call
+    due_again.call
+
+    patch household_chore_path(chore), params: { chore: { assignee_id: users(:alice).id } }
+    done.call
+    assert_equal users(:alice), chore.reload.assignee
+    due_again.call
+
+    # Taken first, then picked in the menu: that makes it theirs for good, quietly.
+    post assign_household_chore_path(chore), params: { assignee_id: "" }
+    post claim_household_chore_path(chore)
+    assert chore.reload.taken
+    assert_no_difference -> { Event.count } do
+      post assign_household_chore_path(chore), params: { assignee_id: users(:alice).id }
+    end
+    done.call
+    assert_equal users(:alice), chore.reload.assignee
+  end
+
   test "invalid input re-renders the form" do
     sign_in("alice@example.com")
     post household_chores_path, params: { chore: { title: "", area: "Cleaning", due_on: Date.current } }

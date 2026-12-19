@@ -204,6 +204,68 @@ class ChoreTest < ActiveSupport::TestCase
     assert chore.undo!(latest)
   end
 
+  test "a taken repeating chore is up for grabs again after Done, whoever ticks it, and undo gives it back" do
+    chore = chores(:toilet)
+    chore.update!(assignee: users(:alice), taken: true)
+    tick = chore.complete!(users(:bob))
+    assert_nil chore.reload.assignee
+    assert_not chore.taken
+    assert chore.undo!(tick)
+    assert_equal [ users(:alice), true, Date.current ], [ chore.reload.assignee, chore.taken, chore.due_on ]
+    chore.complete!(users(:alice))
+    assert_nil chore.reload.assignee
+  end
+
+  test "a chore given on purpose keeps its owner after Done and after undo" do
+    chore = chores(:toilet)
+    chore.update!(assignee: users(:alice))
+    tick = chore.complete!(users(:alice))
+    assert_equal users(:alice), chore.reload.assignee
+    chore.undo!(tick)
+    assert_equal [ users(:alice), false ], [ chore.reload.assignee, chore.taken ]
+  end
+
+  test "undo does not take the chore from someone who has it by now, or give it to someone who left" do
+    chore = chores(:toilet)
+    chore.update!(assignee: users(:alice), taken: true)
+    tick = chore.complete!(users(:alice))
+    chore.update!(assignee: users(:bob), taken: true)
+    assert chore.undo!(tick)
+    assert_equal [ users(:bob), true ], [ chore.reload.assignee, chore.taken ]
+
+    chore.update!(assignee: nil)
+    chore.update!(assignee: users(:alice), taken: true)
+    tick = chore.complete!(users(:alice))
+    users(:alice).update!(home: nil)
+    assert Chore.find(chore.id).undo!(Completion.find(tick.id))
+    assert_nil chore.reload.assignee
+  end
+
+  test "giving, releasing or making it personal ends a claim; other edits don't" do
+    chore = chores(:toilet)
+    chore.update!(assignee: users(:alice), taken: true)
+    chore.update!(title: "Clean both toilets")
+    assert chore.taken
+    chore.update!(assignee: users(:bob))
+    assert_not chore.taken
+    chore.update!(assignee: nil)
+    chore.update!(assignee: users(:alice), taken: true)
+    chore.update!(personal: true)
+    assert_not chore.taken
+    chore.complete!(users(:alice))
+    assert_equal users(:alice), chore.reload.assignee
+  end
+
+  test "a taken one-off chore stays with its owner when done" do
+    chore = chores(:gp)
+    chore.update!(assignee: nil)
+    chore.update!(assignee: users(:alice), taken: true)
+    tick = chore.complete!(users(:alice))
+    assert_equal users(:alice), chore.reload.assignee
+    chore.undo!(tick)
+    assert_equal [ users(:alice), true ], [ chore.reload.assignee, chore.taken ]
+  end
+
   test "editing a resting chore brings it back on the board" do
     chore = chores(:toilet)
     chore.complete!(users(:alice))

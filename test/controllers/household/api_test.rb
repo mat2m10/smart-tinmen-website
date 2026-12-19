@@ -58,6 +58,18 @@ class Household::ApiTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "an owner set by Claude stays after Done, a claim does not" do
+    chore = chores(:toilet)
+    patch household_api_chore_path(chore), headers: auth, as: :json, params: { chore: { assignee_email: "alice@example.com" } }
+    post complete_household_api_chore_path(chore), headers: auth, as: :json, params: { completion: { by: "bob@example.com" } }
+    assert_equal "alice@example.com", response.parsed_body["assignee_email"]
+
+    chore.reload.update!(assignee: nil)
+    chore.update!(assignee: users(:alice), taken: true)
+    post complete_household_api_chore_path(chore), headers: auth, as: :json, params: { completion: { by: "bob@example.com" } }
+    assert_nil response.parsed_body["assignee_email"]
+  end
+
   test "rejects an unknown assignee and invalid data" do
     post household_api_chores_path, headers: auth, as: :json, params: { chore: { title: "x", area: "Cleaning", due_on: Date.current, assignee_email: "nobody@example.com" } }
     assert_response :unprocessable_entity
