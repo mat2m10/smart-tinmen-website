@@ -192,6 +192,22 @@ class HouseholdBoardTest < ApplicationSystemTestCase
     end
   end
 
+  test "a free overdue chore has its buttons on one line, and its circle opens the menu" do
+    chore = homes(:ours).chores.create!(title: "Buy light bulbs", area: "Admin", due_on: Date.current - 30)
+    [ 390, 375, 320 ].each do |width|
+      phone(width, 700)
+      visit household_root_url
+      tops = page.evaluate_script("[...document.querySelector('.hh-group--overdue').querySelectorAll('.hh-chore-actions > button, .hh-chore-actions > form > button')].map(b => b.getBoundingClientRect().top)")
+      assert_equal [ 4, 1 ], [ tops.size, tops.uniq.size ], "the buttons wrap at #{width} px"
+    end
+    circle = find("button[popovertarget='assign-#{chore.id}']")
+    assert_equal "Who will do this? Now: up for grabs", circle.native.accessible_name
+    circle.click
+    within("#assign-#{chore.id}") { click_on "Bob" }
+    assert_selector ".hh-flash", text: "Bob"
+    assert_equal users(:bob), chore.reload.assignee
+  end
+
   test "a long word or a pasted link never runs under the buttons beside it" do
     Chore.delete_all
     long = [ "Verzekeringsmaatschappij bellen", "Arbeidsongeschiktheidsverzekering", "https://www.example.com/a-very-long-path/without_any_spaces/to/break/on?item=1234567890&size=large" ]
