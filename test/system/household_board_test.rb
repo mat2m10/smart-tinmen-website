@@ -47,6 +47,26 @@ class HouseholdBoardTest < ApplicationSystemTestCase
     assert_equal users(:bob), @last.reload.assignee
   end
 
+  test "the note box is one row until tapped, and posts text, a photo and a voice note" do
+    _, top, _, bottom = edges(".hh-front-notes")
+    assert_operator bottom - top, :<=, 48
+    assert_no_field "note[body]"
+
+    find("summary", text: "Write or record a note").click
+    fill_in "note[body]", with: "Out of soap"
+    attach_file "note[photos][]", file_fixture("photo.jpg"), make_visible: true
+    assert_selector ".hh-previews img"
+    click_on "Voice"
+    assert_text(/Recording… 0:0[1-9]/)
+    click_on "Post" # while still recording: stops, then sends
+    assert_selector ".hh-flash", text: "Note added"
+
+    note = Note.last
+    assert_equal "Out of soap", note.body
+    assert_equal %w[photo voice], note.attachments.map(&:kind).sort
+    assert_current_path household_root_path
+  end
+
   private
 
   def assert_message_on_screen(width, height)

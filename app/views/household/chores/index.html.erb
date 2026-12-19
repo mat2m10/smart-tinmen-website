@@ -1,8 +1,8 @@
 <%# Notes are written here but only listed on the Notes page, to keep the board clear. %>
-<section class="hh-front-notes" aria-label="Notes">
+<details class="hh-front-notes">
+  <summary><span class="ms" aria-hidden="true">mic</span>Write or record a note</summary>
   <%= render "household/notes/composer", note: @note, placeholder: "Write a note, add a photo or a voice note…", return_to: "board" %>
-  <%= link_to "All notes", household_notes_path, class: "hh-btn hh-btn--text hh-more" %>
-</section>
+</details>
 
 <nav class="hh-chips" aria-label="Filter">
   <% { "all" => "Everything", "mine" => "Mine", "free" => "Up for grabs" }.each do |key, label| %>

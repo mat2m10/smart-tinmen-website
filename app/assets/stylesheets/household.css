@@ -301,7 +301,14 @@ body.hh {
 }
 
 /* ---------- Front page: notes and notifications ---------- */
-.hh .hh-front-notes { margin-bottom: 8px; }
+.hh .hh-front-notes { margin-bottom: 12px; }
+.hh .hh-front-notes summary {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 16px;
+  background: var(--hh-surface); box-shadow: var(--hh-shadow); color: var(--hh-muted); cursor: pointer; list-style: none;
+}
+.hh .hh-front-notes summary::-webkit-details-marker { display: none; }
+.hh .hh-front-notes summary::after { content: "expand_more"; font-family: "Material Symbols Rounded"; font-size: 20px; line-height: 1; margin-left: auto; }
+.hh .hh-front-notes[open] summary::after { content: "expand_less"; }
 .hh .hh-front-notes .hh-composer { margin-top: 4px; margin-bottom: 8px; }
 .hh .hh-more { margin-top: 4px; }
 .hh .hh-push { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 16px 0 8px; font-size: .9rem; color: var(--hh-muted); }
