@@ -174,6 +174,18 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "Today · Admin", "Today · Admin · Every week · Medium" ], css_select(".hh-chore-meta").map { |meta| meta.text.squish }
   end
 
+  test "an overdue chore says since when, not how many days late, on the board and the agenda" do
+    chores(:toilet).update!(due_on: Date.current - 34)
+    since = "since #{(Date.current - 34).strftime("%-d\u00a0%b")}" # the date stays on one line
+    sign_in("alice@example.com")
+    get household_root_path
+    assert_select ".hh-group--overdue h2", /Overdue/
+    assert_select ".hh-group--overdue .hh-due", text: since
+    assert_no_match "days late", response.body
+    get household_agenda_path
+    assert_select ".hh-group--overdue .hh-agenda-time", text: since
+  end
+
   test "a chore wears its assignee's colour" do
     users(:bob).update!(color: "#3F8F5A")
     sign_in("alice@example.com")

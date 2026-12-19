@@ -154,7 +154,6 @@ body.hh {
   font-size: .75rem; font-weight: 500; color: var(--hh-muted); background: var(--hh-surface-2);
   padding: 1px 8px; border-radius: 999px;
 }
-.hh .hh-group--overdue h2 { color: var(--hh-danger); }
 
 .hh .hh-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
 .hh .hh-chore {
@@ -187,7 +186,6 @@ body.hh {
 .hh .hh-chore-title { color: var(--hh-ink); font-weight: 500; text-decoration: none; }
 .hh .hh-chore-meta { color: var(--hh-muted); font-size: .8rem; margin-top: 2px; }
 .hh .hh-due { font-weight: 500; }
-.hh .hh-chore--overdue .hh-due { color: var(--hh-danger); }
 .hh .hh-chore--today .hh-due { color: var(--hh-primary); }
 .hh .hh-tag { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--hh-surface-2); font-size: .72rem; }
 .hh .hh-note-count { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; color: var(--hh-muted); text-decoration: none; }
