@@ -67,12 +67,63 @@ class HouseholdBoardTest < ApplicationSystemTestCase
     assert_current_path household_root_path
   end
 
+  test "rows are short, their buttons are 44 px, and Add is never over Done" do
+    homes(:ours).chores.update_all(assignee_id: users(:bob).id)
+    @last.update!(assignee: users(:alice), title: "Ask about the dripping tap and whether the old valve under the kitchen sink needs replacing as well ok")
+    homes(:ours).chores.find_by!(title: "Chore 0").update!(assignee: nil)
+    [ [ 390, 844 ], [ 375, 812 ], [ 320, 640 ] ].each do |width, height|
+      phone(width, height)
+      visit household_root_url
+      row = find("li.hh-swipe", text: "Chore 11")
+      assert_operator row.evaluate_script("this.offsetHeight"), :<=, 76 if width == 390
+
+      sizes = page.evaluate_script("[...document.querySelectorAll('.hh-chore-actions > button, .hh-chore-actions > form > button')].filter(b => b.offsetWidth).map(b => [b.offsetWidth, b.offsetHeight])")
+      assert_operator sizes.flatten.min, :>=, 44, "a button is too small at #{width} px"
+      # The page only scrolls up and down, so side by side is never over.
+      done_left = page.evaluate_script("Math.min(...[...document.querySelectorAll('.hh-btn--tonal')].filter(b => b.offsetWidth && b.innerText.includes('Done')).map(b => b.getBoundingClientRect().left))")
+      assert_operator edges(".hh-fab")[2], :<=, done_left, "Add can cover Done at #{width} px"
+      assert_equal width, page.evaluate_script("document.documentElement.scrollWidth")
+      spilled = page.evaluate_script("[...document.querySelectorAll('.hh-chore')].filter(row => [...row.querySelectorAll('.hh-chore-title, .hh-chore-meta, .hh-chore-actions > *')].some(e => e.offsetWidth && e.getBoundingClientRect().right > row.getBoundingClientRect().right)).length")
+      assert_equal 0, spilled, "something sticks out of a row at #{width} px"
+    end
+  end
+
+  test "white initials reach 4.5:1 in every colour, field borders 3:1, and a focused file picker shows a ring" do
+    (User::COLORS.keys + [ nil ]).each do |color|
+      users(:alice).update!(color: color)
+      visit household_profile_url
+      assert_operator contrast(css_color(".hh-me-link .hh-avatar", "backgroundColor"), [ 1, 1, 1 ]), :>=, 4.5, "initial on #{color || "no colour"}"
+    end
+    assert_operator contrast(css_color("#user_nickname", "borderTopColor"), [ 1, 1, 1 ]), :>=, 3
+
+    visit household_notes_url
+    find("textarea[name='note[body]']").send_keys(:tab)
+    assert_equal "note[photos][]", page.evaluate_script("document.activeElement.name")
+    assert_equal "solid", page.evaluate_script("getComputedStyle(document.activeElement.closest('label')).outlineStyle")
+  end
+
   private
+
+  # Red, green and blue from 0 to 1; Chrome writes a mixed colour as "color(srgb ...)".
+  def css_color(selector, property)
+    value = page.evaluate_script("getComputedStyle(document.querySelector(#{selector.to_json})).#{property}")
+    numbers = value.scan(/[\d.]+/).first(3).map(&:to_f)
+    value.start_with?("rgb") ? numbers.map { |number| number / 255 } : numbers
+  end
+
+  # WCAG 2 contrast ratio.
+  def contrast(*colors)
+    light = colors.map do |rgb|
+      r, g, b = rgb.map { |c| c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055)**2.4 }
+      0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05
+    end
+    light.max / light.min
+  end
 
   def assert_message_on_screen(width, height)
     left, top, right, bottom = edges(".hh-flash")
     assert left >= 0 && top >= 0 && right <= width && bottom <= height, "message off screen at #{width} px"
-    assert_operator right, :<=, edges(".hh-fab").first, "message overlaps the Add button at #{width} px"
+    assert_operator left, :>=, edges(".hh-fab")[2], "message overlaps the Add button at #{width} px"
     _, undo_top, _, undo_bottom = edges(".hh-flash button")
     assert_operator undo_bottom - undo_top, :>=, 44
   end

@@ -14,6 +14,7 @@
   --hh-ink: #2E2924;
   --hh-muted: #6F665D;
   --hh-line: #ECE4D9;
+  --hh-field: #8C8277; /* borders of fields: 3:1 on white */
   --hh-primary: #5E4B3C;
   --hh-on-primary: #FFFFFF;
   --hh-tonal: #EFE5D8;
@@ -70,7 +71,8 @@ body.hh {
 /* ---------- Avatars ---------- */
 .hh .hh-avatar {
   display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%;
-  background: var(--hh-person); color: #FFFFFF; font-weight: 700; font-size: .9rem;
+  /* Darker than the person's colour, so the white initial reads (4.5:1). */
+  background: color-mix(in srgb, var(--hh-person) 78%, black); color: #FFFFFF; font-weight: 700; font-size: .9rem;
 }
 .hh .hh-avatar--small { width: 26px; height: 26px; font-size: .8rem; }
 .hh .hh-avatar--photo { overflow: hidden; background: var(--hh-surface-2); box-shadow: 0 0 0 2px var(--hh-person); }
@@ -90,14 +92,17 @@ body.hh {
 .hh .hh-btn--tonal:hover { background: var(--hh-tonal); box-shadow: var(--hh-shadow); }
 .hh .hh-btn--danger { color: var(--hh-danger); margin-top: 24px; }
 .hh .hh-btn .ms { font-size: 18px; }
+/* The file pickers are hidden inside their label: show the focus ring there. */
+.hh label.hh-btn:has(input:focus-visible) { outline: 2px solid var(--hh-primary); outline-offset: 2px; }
 .hh .hh-icon-btn {
   display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
   border: 0; background: none; color: var(--hh-muted); cursor: pointer;
 }
 .hh .hh-icon-btn:hover { background: var(--hh-surface-2); }
 
+/* Bottom left: on the right it would float over the Done buttons. */
 .hh .hh-fab {
-  position: fixed; right: max(16px, calc(50vw - 344px)); bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 5;
+  position: fixed; left: max(16px, calc(50vw - 344px)); bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 5;
   display: inline-flex; align-items: center; gap: 8px; padding: 16px 20px; border-radius: 16px;
   background: var(--hh-primary); color: var(--hh-on-primary); font-weight: 600; text-decoration: none;
   box-shadow: 0 2px 6px rgba(94, 75, 60, .18), 0 6px 16px rgba(94, 75, 60, .12);
@@ -119,10 +124,10 @@ body.hh {
 .hh .hh-choice-chips .hh-chip[aria-pressed="true"] { background: var(--hh-tonal); border-color: var(--hh-tonal); color: var(--hh-on-tonal); }
 
 /* ---------- Messages ---------- */
-/* Fixed at the bottom, left of the Add button: the page keeps its scroll
+/* Fixed at the bottom, right of the Add button: the page keeps its scroll
    position after a tap, so a message at the top would be out of sight. */
 .hh .hh-flash {
-  position: fixed; z-index: 6; left: max(16px, calc(50vw - 344px)); right: calc(max(16px, 50vw - 344px) + 124px);
+  position: fixed; z-index: 6; left: calc(max(16px, 50vw - 344px) + 124px); right: max(16px, calc(50vw - 344px));
   bottom: calc(24px + env(safe-area-inset-bottom)); min-height: 56px;
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 16px;
   border-radius: 16px; background: var(--hh-tonal); color: var(--hh-on-tonal); box-shadow: 0 4px 20px rgba(94, 75, 60, .3);
@@ -248,7 +253,7 @@ body.hh {
 .hh .hh-form { display: grid; gap: 6px; }
 .hh .hh-form label { font-weight: 500; font-size: .85rem; color: var(--hh-muted); margin-top: 8px; }
 .hh input[type="text"], .hh input[type="date"], .hh input[type="time"], .hh input[type="number"], .hh select, .hh textarea {
-  width: 100%; padding: 10px 12px; border: 1px solid var(--hh-line); border-radius: 8px;
+  width: 100%; padding: 10px 12px; border: 1px solid var(--hh-field); border-radius: 8px;
   background: var(--hh-surface); color: var(--hh-ink); font: 400 1rem var(--hh-font);
 }
 .hh input:focus, .hh select:focus, .hh textarea:focus { outline: 2px solid var(--hh-primary); outline-offset: -1px; border-color: transparent; }
@@ -306,7 +311,8 @@ body.hh {
   .hh .hh-brand { display: none; }
   .hh .hh-fab span:last-child { display: none; }
   .hh .hh-fab { padding: 16px; }
-  .hh .hh-flash { right: 84px; }
+  .hh .hh-flash { left: 84px; }
+  .hh:not(:has(.hh-fab)) .hh-flash { left: 16px; }
   /* Five tabs: tighter, the sign-out button moves to the profile page only. */
   .hh .hh-nav { gap: 0; min-width: 0; overflow-x: auto; }
   .hh .hh-nav a { padding: 8px 9px; font-size: .9rem; }
