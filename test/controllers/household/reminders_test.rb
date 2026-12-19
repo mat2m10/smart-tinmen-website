@@ -32,6 +32,12 @@ class Household::RemindersTest < ActionDispatch::IntegrationTest
     user.push_subscriptions.create!(endpoint: endpoint, p256dh: "p", auth: "a")
   end
 
+  def assert_signed_out
+    assert_redirected_to household_login_path
+    get household_root_path
+    assert_redirected_to household_login_path
+  end
+
   test "the front page has the note composer but lists notes only on the Notes page" do
     Note.create!(body: "Front page note", user: users(:bob))
     sign_in("alice@example.com")
@@ -102,6 +108,39 @@ class Household::RemindersTest < ActionDispatch::IntegrationTest
     assert PushSubscription.exists?(bobs.id)
   end
 
+  test "signing out works whatever happens to the phone's subscription" do
+    phone = subscribe(users(:alice))
+    [ { endpoint: "https://push.example.com/\0" }, { endpoint: { a: "b" } }, { endpoint: [ "x" ] } ].each do |params|
+      sign_in("alice@example.com")
+      delete household_logout_path, params: params
+      assert_signed_out
+    end
+
+    sign_in("alice@example.com")
+    begin
+      User.define_singleton_method(:find_by) { |*| raise ActiveRecord::ConnectionNotEstablished, "database away" }
+      delete household_logout_path, params: { endpoint: phone.endpoint }
+    ensure
+      User.singleton_class.remove_method(:find_by)
+    end
+    assert_signed_out
+    assert PushSubscription.exists?(phone.id)
+  end
+
+  test "a phone goes to whoever is signed in on it, and saving it leaves the session cookie alone" do
+    phone = subscribe(users(:bob))
+    sign_in("alice@example.com")
+    get household_root_path
+    assert_select "body[data-controller~=phone]"
+    assert response.headers["Set-Cookie"].present?
+    post household_push_subscription_path, as: :json, params: { subscription: { endpoint: phone.endpoint, keys: { p256dh: "p", auth: "a" } } }
+    assert_response :created
+    assert_equal users(:alice), phone.reload.user
+    assert_nil response.headers["Set-Cookie"]
+    get household_root_path
+    assert_response :success
+  end
+
   test "push subscriptions need a member and an https endpoint" do
     post household_push_subscription_path, as: :json, params: { subscription: { endpoint: "https://push.example.com/x", keys: { p256dh: "p", auth: "a" } } }
     assert_redirected_to household_login_path
@@ -164,7 +203,7 @@ class Household::RemindersTest < ActionDispatch::IntegrationTest
   test "pages set the app badge for the signed-in member" do
     sign_in("alice@example.com")
     get household_root_path
-    assert_select "body[data-controller=badge][data-badge-count-value=?]", users(:alice).badge_count.to_s
+    assert_select "body[data-controller~=badge][data-badge-count-value=?]", users(:alice).badge_count.to_s
   end
 
   test "the calendar feed needs the key and lists open chores as all-day events" do

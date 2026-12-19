@@ -6,10 +6,17 @@ class Household::MorningReminder
   # later in the day.
   HOURS = (8...11)
   MAX_TITLES = 4
+  # How long the message waits for a phone that is off.
+  TTL = 3.hours
 
   # HOUSEHOLD_REMINDERS=off in the environment stops all reminders.
   def self.enabled?
     !ENV["HOUSEHOLD_REMINDERS"].to_s.strip.downcase.in?(%w[off false no 0])
+  end
+
+  # Whoever turns it on from here on starts tomorrow.
+  def self.started_today?
+    Time.current.hour >= HOURS.begin
   end
 
   # Safe to call as often as you like, from several processes at once. Returns
@@ -40,7 +47,7 @@ class Household::MorningReminder
     chores.sort_by! { |chore| [ chore.due_time || "24", chore.title ] }
     lines = chores.first(MAX_TITLES).map { |chore| line(chore) }
     lines << "and #{chores.size - MAX_TITLES} more" if chores.size > MAX_TITLES
-    PushSubscription.notify(User.where(id: user), title: "Today: #{chores.size} #{"chore".pluralize(chores.size)}", body: lines.join("\n")).positive?
+    PushSubscription.notify(User.where(id: user), title: "Today: #{chores.size} #{"chore".pluralize(chores.size)}", body: lines.join("\n"), ttl: TTL).positive?
   end
 
   def self.line(chore)

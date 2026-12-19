@@ -70,6 +70,15 @@ class Household::ApiTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body["assignee_email"]
   end
 
+  test "naming the owner who had taken a chore makes it theirs for every round" do
+    chore = chores(:toilet)
+    chore.update!(assignee: users(:alice), taken: true)
+    patch household_api_chore_path(chore), headers: auth, as: :json, params: { chore: { title: "Clean both toilets" } }
+    assert chore.reload.taken
+    patch household_api_chore_path(chore), headers: auth, as: :json, params: { chore: { assignee_email: "alice@example.com" } }
+    assert_not chore.reload.taken
+  end
+
   test "rejects an unknown assignee and invalid data" do
     post household_api_chores_path, headers: auth, as: :json, params: { chore: { title: "x", area: "Cleaning", due_on: Date.current, assignee_email: "nobody@example.com" } }
     assert_response :unprocessable_entity

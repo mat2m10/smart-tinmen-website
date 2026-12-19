@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { jsonHeaders, keepPhone, savePhone } from "controllers/phone_controller"
 
 // Turns household notifications on or off for this phone. On iPhone this
 // only works once the app is added to the home screen (iOS 16.4 and later).
@@ -19,7 +20,7 @@ export default class extends Controller {
     try {
       this.registration = await navigator.serviceWorker.register("/household/service-worker.js", { scope: "/household" })
       subscription = await this.registration.pushManager.getSubscription()
-      if (subscription) await this.save(subscription)
+      if (subscription) await keepPhone(subscription)
     } catch {
       this.show("Notifications are not available right now.", false)
       return
@@ -38,12 +39,12 @@ export default class extends Controller {
     try {
       const current = await this.registration.pushManager.getSubscription()
       if (current) {
-        await fetch("/household/push_subscription", { method: "DELETE", headers: this.headers(), body: JSON.stringify({ endpoint: current.endpoint }) })
+        await fetch("/household/push_subscription", { method: "DELETE", headers: jsonHeaders(), body: JSON.stringify({ endpoint: current.endpoint }) })
         await current.unsubscribe()
         this.show("Notifications are off for this phone.", true, "Turn on notifications")
       } else {
         const subscription = await this.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: this.decode(this.keyValue) })
-        await this.save(subscription)
+        await savePhone(subscription)
         this.show("Notifications are on for this phone.", true, "Turn off")
       }
     } catch {
@@ -51,15 +52,6 @@ export default class extends Controller {
     } finally {
       this.buttonTarget.disabled = false
     }
-  }
-
-  async save(subscription) {
-    const response = await fetch("/household/push_subscription", { method: "POST", headers: this.headers(), body: JSON.stringify({ subscription: subscription.toJSON() }) })
-    if (!response.ok) throw new Error("save failed")
-  }
-
-  headers() {
-    return { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector("meta[name=csrf-token]")?.content }
   }
 
   show(message, withButton, label) {
