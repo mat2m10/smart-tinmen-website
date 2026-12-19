@@ -46,6 +46,10 @@ class Chore < ApplicationRecord
   # A weekday chore never falls on a weekend, also not the first time.
   before_validation -> { self.due_on = due_on.next_day while due_on.on_weekend? }, if: -> { repeat_unit == "weekday" && due_on }
 
+  # "taken" means the owner tapped "I'll do it": theirs for this round only.
+  # An owner set any other way (form, menu, API) stays, whoever sets it.
+  before_save -> { self.taken = false if personal || assignee_id.nil? || (assignee_id_changed? && !taken_changed?) }
+
   normalizes :due_time, with: ->(value) { (match = value.strip.match(/\A(\d{1,2}):(\d{2})(:\d{2})?\z/)) ? format("%02d:%s", match[1].to_i, match[2]) : value.strip.presence }
 
   # Timed chores are appointments and get an event in the shared Google Calendar.
@@ -92,10 +96,13 @@ class Chore < ApplicationRecord
     last.present? && last.created_at >= updated_at - 1.second
   end
 
-  # Returns the new tick, so the board's Undo takes back exactly this one.
+  # Returns the new tick, so the board's Undo takes back exactly this one. The
+  # next round of a chore someone had taken is up for grabs again.
   def complete!(user, on: Date.current)
     transaction do
-      completion = completions.create!(user: user, completed_on: on, effort: effort, planning: planning, previous_due_on: due_on)
+      taken_by = assignee if repeating? && taken && !personal
+      completion = completions.create!(user: user, completed_on: on, effort: effort, planning: planning, previous_due_on: due_on, taken_by: taken_by)
+      self.assignee = nil if taken_by
       repeating? ? update!(due_on: next_due_after(on)) : update!(done_at: Time.current)
       completion
     end
@@ -121,11 +128,15 @@ class Chore < ApplicationRecord
   # Takes a tick back. Only the latest one puts the chore back as it was
   # (also over a date edited by hand since); an older one just leaves the
   # history. Ticks from before previous_due_on existed fall back to the day done.
-  # A deleted chore stays deleted. Returns whether the chore came back.
+  # Whoever had taken it has it again, unless someone else took the chore or got
+  # it in the meantime. A deleted chore stays deleted. Returns whether the chore
+  # came back.
   def undo!(completion)
     transaction do
       latest = !deleted_at? && completion == completions.order(:created_at, :id).last
       if latest
+        taken_by = completion.taken_by
+        assign_attributes(assignee: taken_by, taken: true) if taken_by && taken_by.home_id == home_id && assignee_id.nil? && !personal
         update!(done_at: nil, due_on: completion.previous_due_on || (repeating? ? completion.completed_on : due_on))
       end
       completion.destroy!

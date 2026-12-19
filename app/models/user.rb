@@ -24,6 +24,10 @@ class User < ApplicationRecord
   PHOTO_MAX_BYTES = 2.megabytes
   validate :photo_allowed
 
+  # Turned on later in the day, the reminder starts tomorrow: today's hour has passed.
+  before_save -> { self.last_reminded_on = Date.current if Time.current.hour >= Household::MorningReminder::HOURS.begin },
+              if: -> { morning_reminder && morning_reminder_changed? }
+
   # Takes an uploaded picture; the type comes from the bytes, not the browser.
   def photo_upload=(file)
     return unless file.respond_to?(:read)

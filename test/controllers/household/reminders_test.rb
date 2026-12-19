@@ -70,6 +70,38 @@ class Household::RemindersTest < ActionDispatch::IntegrationTest
     assert_not PushSubscription.exists?(endpoint: "https://push.example.com/abc")
   end
 
+  test "signing out stops notifications on this phone only" do
+    this_phone = subscribe(users(:alice), "https://push.example.com/this")
+    other_phone = subscribe(users(:alice), "https://push.example.com/other")
+    bobs = subscribe(users(:bob))
+    sign_in("alice@example.com")
+    get household_profile_path
+    assert_select "form[action='#{household_logout_path}'][data-controller=signout] input[name=endpoint]", 2
+
+    delete household_logout_path, params: { endpoint: this_phone.endpoint }
+    assert_equal [ other_phone, bobs ].sort_by(&:id), PushSubscription.order(:id).to_a
+    follow_redirect!
+    assert_select ".hh-login[data-controller=signout][data-signout-forget-value=true]"
+    assert_select ".hh-flash", 1
+
+    # A login page for any other reason leaves the phone's subscription alone.
+    get household_login_path
+    assert_select "[data-controller=signout]", 0
+  end
+
+  test "signing out can't touch someone else's phone, and works without an endpoint or a session" do
+    bobs = subscribe(users(:bob))
+    sign_in("alice@example.com")
+    delete household_logout_path, params: { endpoint: bobs.endpoint }
+    assert PushSubscription.exists?(bobs.id)
+    sign_in("alice@example.com")
+    delete household_logout_path
+    assert_redirected_to household_login_path
+    delete household_logout_path, params: { endpoint: bobs.endpoint }
+    assert_redirected_to household_login_path
+    assert PushSubscription.exists?(bobs.id)
+  end
+
   test "push subscriptions need a member and an https endpoint" do
     post household_push_subscription_path, as: :json, params: { subscription: { endpoint: "https://push.example.com/x", keys: { p256dh: "p", auth: "a" } } }
     assert_redirected_to household_login_path

@@ -114,6 +114,9 @@ git push heroku master:main
 The `heroku` git remote is `https://git.heroku.com/smart-tinmen-website.git`.
 Until you run that push, the live site keeps serving the previous release.
 
+The household app's morning reminder runs inside the web process. To switch it
+off without a deploy: `heroku config:set HOUSEHOLD_REMINDERS=off`.
+
 ## License
 
 TODO: choose a license. Until then, no license is granted: the code and the

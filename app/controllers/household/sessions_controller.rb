@@ -26,8 +26,12 @@ class Household::SessionsController < Household::BaseController
     redirect_to household_login_path, alert: "Google sign-in didn't work. Please try again."
   end
 
+  # A signed-out phone gets no more notifications: the button sends its push
+  # endpoint along, and the login page drops the subscription in the browser.
   def destroy
+    current_user&.push_subscriptions&.where(endpoint: params[:endpoint])&.delete_all if params[:endpoint].present?
     reset_session
+    flash[:signed_out] = true
     redirect_to household_login_path, notice: "Signed out.", status: :see_other
   end
 end

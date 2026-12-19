@@ -1,5 +1,6 @@
 <% content_for :title, "Sign in" %>
-<section class="hh-login">
+<%# Right after signing out, not when a session ran out: then this phone keeps its notifications. %>
+<section class="hh-login"<% if flash[:signed_out] %> data-controller="signout" data-signout-forget-value="true"<% end %>>
   <h1>Household</h1>
   <p>Who does what at home, so nothing depends on one person remembering it.</p>
   <%= button_to "Sign in with Google", "/auth/google_oauth2", method: :post, data: { turbo: false }, class: "hh-btn hh-btn--filled" %>

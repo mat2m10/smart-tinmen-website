@@ -36,7 +36,7 @@
         </nav>
         <div class="hh-me">
           <%= link_to household_profile_path, class: "hh-me-link", aria: { label: "Your profile", current: (controller_name == "profiles" ? "page" : nil) } do %><%= avatar(current_user, title: "Your profile") %><% end %>
-          <%= button_to household_logout_path, method: :delete, class: "hh-icon-btn", form: { class: "hh-signout" }, title: "Sign out", aria: { label: "Sign out" } do %><span class="ms" aria-hidden="true">logout</span><% end %>
+          <%= button_to household_logout_path, method: :delete, params: { endpoint: "" }, class: "hh-icon-btn", form: { class: "hh-signout", data: { controller: "signout" } }, title: "Sign out", aria: { label: "Sign out" } do %><span class="ms" aria-hidden="true">logout</span><% end %>
         </div>
       </header>
     <% end %>

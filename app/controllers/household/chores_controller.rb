@@ -102,28 +102,31 @@ class Household::ChoresController < Household::BaseController
     redirect_to household_root_path(show: filter_param), notice: notice, status: :see_other
   end
 
-  # Take a chore that is up for grabs. It only ever takes: with an owner
-  # already there (a double tap, an old page) nothing changes. Giving a chore
-  # away or letting it go is done from the menu, see assign.
+  # Take a chore that is up for grabs, for this round (see Chore#taken). It only
+  # ever takes: with an owner already there (a double tap, an old page) nothing
+  # changes. Giving a chore away or letting it go is done from the menu, see assign.
   def claim
     return redirect_to(household_root_path(show: filter_param), status: :see_other) if @chore.personal
 
     @chore.with_lock do
       next if @chore.assignee_id || @chore.deleted_at?
 
-      @chore.update!(assignee: current_user)
+      @chore.update!(assignee: current_user, taken: true)
       Event.log!("chore_claimed", user: current_user, chore: @chore)
     end
     redirect_to household_root_path(show: filter_param), notice: owner_notice, status: :see_other
   end
 
   # Give the chore to someone (or back to "up for grabs") from the avatar menu.
-  # The new owner hears about it when it is not you.
+  # The new owner hears about it when it is not you. Unlike a claim this holds
+  # for every round, also when you pick whoever had taken it.
   def assign
     return redirect_to(household_root_path(show: filter_param), status: :see_other) if @chore.personal
 
     assignee = params[:assignee_id].present? ? current_user.home.users.find(params[:assignee_id]) : nil
-    if assignee != @chore.assignee
+    if assignee == @chore.assignee
+      @chore.update!(taken: false)
+    else
       @chore.update!(assignee: assignee)
       Event.log!(assignee ? "chore_assigned" : "chore_released", user: current_user, chore: @chore,
                  summary: assignee && "#{@chore.title} (to #{assignee.display_name})")
