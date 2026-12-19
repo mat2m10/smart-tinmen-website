@@ -145,4 +145,11 @@ class Household::NotesControllerTest < ActionDispatch::IntegrationTest
     assert_not Note.exists?(body: "Passport scan")
     assert_not Attachment.exists?(photo.id)
   end
+
+  test "the Notes page does not promise a daily answer" do
+    sign_in("alice@example.com")
+    get household_notes_path
+    assert_select ".hh-intro", text: /now and then, not every day.*Urgent\? Tell each other\./
+    assert_select ".hh-intro", text: /twice a day/, count: 0
+  end
 end

@@ -42,7 +42,7 @@
 <% end %>
 
 <section class="hh-card hh-push" data-controller="push" data-push-key-value="<%= ENV["VAPID_PUBLIC_KEY"] %>" aria-label="Notifications" hidden>
-  <p data-push-target="message">Get reminders and new notes on this phone.</p>
+  <p data-push-target="message">Get a message on this phone when someone adds or finishes a chore, gives you one, or leaves a note.</p>
   <button type="button" class="hh-btn hh-btn--tonal" data-push-target="button" data-action="push#toggle">Turn on notifications</button>
 </section>
 

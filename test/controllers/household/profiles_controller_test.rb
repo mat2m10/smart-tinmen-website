@@ -94,4 +94,12 @@ class Household::ProfilesControllerTest < ActionDispatch::IntegrationTest
     get household_profile_path
     assert_redirected_to household_login_path
   end
+
+  test "the notifications text promises only what is sent, also after the script has run" do
+    sign_in("alice@example.com")
+    get household_profile_path
+    text = css_select("[data-push-target='message']").text
+    assert_equal "Get a message on this phone when someone adds or finishes a chore, gives you one, or leaves a note.", text
+    assert_includes Rails.root.join("app/javascript/controllers/push_controller.js").read, text
+  end
 end

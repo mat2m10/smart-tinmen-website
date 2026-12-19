@@ -29,7 +29,7 @@ export default class extends Controller {
     } else if (Notification.permission === "denied") {
       this.show("Notifications are blocked for this site in the browser settings.", false)
     } else {
-      this.show("Get reminders and new notes on this phone.", true, "Turn on notifications")
+      this.show("Get a message on this phone when someone adds or finishes a chore, gives you one, or leaves a note.", true, "Turn on notifications")
     }
   }
 
