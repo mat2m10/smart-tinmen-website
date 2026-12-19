@@ -44,6 +44,19 @@ class CaseStudyTest < ActiveSupport::TestCase
     assert_invalid(/match the file name/, filename: "other-name") { |d| d }
   end
 
+  test "rejects a section id the page template already uses" do
+    CaseStudy::RESERVED_IDS.each do |id|
+      assert_invalid(/\Atest-rig\.yml: section id "#{id}" is reserved/) { |d| d["sections"][0]["id"] = id }
+    end
+    assert_invalid(/section id "how-heading" must not end in -heading/) { |d| d["sections"][0]["id"] = "how-heading" }
+  end
+
+  test "accepts a section id that only contains a reserved one" do
+    data = valid_case_study
+    data["sections"][0]["id"] = "main-figures"
+    with_case_studies(data) { assert_equal "main-figures", CaseStudy.find_by_slug("test-rig").sections.first.id }
+  end
+
   test "rejects a link that is not https" do
     assert_invalid(/must be an https:\/\/ link/) { |d| d["repos"][0]["url"] = "http://github.com/example/x" }
     assert_invalid(/must be an https:\/\/ link/) { |d| d["repos"][0]["url"] = "javascript:alert(1)" }

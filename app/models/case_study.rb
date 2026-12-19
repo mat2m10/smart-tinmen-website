@@ -16,6 +16,13 @@ class CaseStudy
   # names the card that links to it.
   CARDS = %w[underwater-maintenance weeding-robots photogrammetry miniature-tracking pangolin nexus].freeze
 
+  # Ids that app/views/work/show.html.erb already puts on the page. A section
+  # with the same id would break in-page links and aria-labelledby. The
+  # template also gives every section heading the id "<section id>-heading", so
+  # section ids may not end in that suffix either.
+  RESERVED_IDS = %w[main case-study-title figures open-source contact].freeze
+  HEADING_SUFFIX = "-heading"
+
   REQUIRED = %w[slug published title kicker summary updated card sections repos figures images cta].freeze
   OPTIONAL = %w[aliases].freeze
   SECTION_KEYS = %w[id heading paragraphs steps].freeze
@@ -196,6 +203,8 @@ class CaseStudy
     check_keys(data, %w[id heading], %w[paragraphs steps], "section")
     id = text(data, "id", "section")
     fail!("section id #{id.inspect} must be lowercase-kebab") unless id.match?(SLUG_ONLY)
+    fail!("section id #{id.inspect} is reserved, the page template uses it (reserved: #{RESERVED_IDS.join(', ')})") if RESERVED_IDS.include?(id)
+    fail!("section id #{id.inspect} must not end in #{HEADING_SUFFIX}, the page template uses that for headings") if id.end_with?(HEADING_SUFFIX)
     where = "section #{id}"
     paragraphs = list(data, "paragraphs", required: false).map { |p| text({ "p" => p }, "p", where) }
     steps = list(data, "steps", required: false).map { |s| build_step(s, where) }
