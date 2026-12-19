@@ -21,6 +21,8 @@ Rails.application.routes.draw do
         post :complete
         post :claim
         post :assign
+        post :someday
+        delete :someday, action: :undo_someday
       end
     end
 

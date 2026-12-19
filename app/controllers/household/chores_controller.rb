@@ -5,7 +5,7 @@ class Household::ChoresController < Household::BaseController
   FORM_FIELDS = %i[title notes area room due_on due_time repeat_unit repeat_every fixed_schedule effort planning assignee_id personal].freeze
   DOUBLE_TAP = 2.minutes
 
-  before_action :set_chore, only: %i[edit update destroy complete claim assign]
+  before_action :set_chore, only: %i[edit update destroy complete claim assign someday undo_someday]
 
   def index
     @filter = params[:show].presence_in(%w[mine free]) || "all"
@@ -28,7 +28,7 @@ class Household::ChoresController < Household::BaseController
   end
 
   def new
-    @chore = Chore.new(due_on: Date.current, area: params[:area].presence || "Home & repairs")
+    @chore = Chore.new(area: params[:area].presence || "Home & repairs")
   end
 
   # A double tap on Add sends the form twice. The second one, also when both
@@ -49,7 +49,7 @@ class Household::ChoresController < Household::BaseController
       notify_new_owner
       notify_others("#{current_user.display_name} added “#{@chore.title}”", except: [ current_user, @chore.assignee ])
     end
-    redirect_to household_root_path, notice: "Added: #{@chore.title}", status: :see_other
+    redirect_to household_root_path, notice: "Added: #{@chore.title}#{someday_hint}", status: :see_other
   end
 
   def edit
@@ -60,14 +60,17 @@ class Household::ChoresController < Household::BaseController
     @chore.assign_attributes(chore_params)
     if @chore.personal
       # Only your own or a free chore can become personal, or it would vanish for its owner.
-      owner_id = @chore.assignee_id_in_database
-      @chore.errors.add(:base, "Only your own chores or ones up for grabs can be personal") if owner_id && owner_id != current_user.id
-      @chore.assignee = current_user
+      if @chore.assignee_id_in_database.in?([ nil, current_user.id ])
+        @chore.assignee = current_user
+      else
+        @chore.restore_attributes(%w[personal assignee_id])
+        @chore.errors.add(:base, "Only your own chores or ones up for grabs can be personal")
+      end
     end
     if @chore.errors.empty? && @chore.save
       Event.log!("chore_edited", user: current_user, chore: @chore)
       notify_new_owner if @chore.saved_change_to_assignee_id?
-      redirect_to household_root_path, notice: "Saved: #{@chore.title}", status: :see_other
+      redirect_to household_root_path, notice: "Saved: #{@chore.title}#{someday_hint}", status: :see_other
     else
       load_notes
       render :edit, status: :unprocessable_entity
@@ -132,6 +135,38 @@ class Household::ChoresController < Household::BaseController
     redirect_to household_root_path(show: filter_param), notice: owner_notice, status: :see_other
   end
 
+  # Takes the date off an overdue one-off chore; the owner stays. Like assign,
+  # for everyone who sees the chore, so a personal one only by its owner. The
+  # old date travels with the message, so Undo can put it back.
+  def someday
+    old_date = @chore.with_lock do
+      next unless @chore.postponable?
+
+      date = @chore.due_on
+      @chore.update!(due_on: nil)
+      Event.log!("chore_edited", user: current_user, chore: @chore)
+      date
+    end
+    flash[:undo_someday] = { "id" => @chore.id, "due_on" => old_date.iso8601 } if old_date
+    notice = if old_date then @chore.personal ? "No date any more: #{@chore.title}" : "Moved to Someday: #{@chore.title}"
+    else "Nothing changed: #{@chore.title}"
+    end
+    redirect_to household_root_path(show: filter_param), notice: notice, status: :see_other
+  end
+
+  # Only while the chore still has no date: one picked since then stays.
+  def undo_someday
+    date = Date.iso8601(params[:due_on].to_s) rescue nil
+    back = @chore.with_lock do
+      next false if date.nil? || @chore.due_on || @chore.done_at? || @chore.deleted_at?
+
+      @chore.update!(due_on: date)
+      Event.log!("chore_edited", user: current_user, chore: @chore)
+      true
+    end
+    redirect_to household_root_path(show: filter_param), notice: "#{back ? "Date is back" : "Nothing changed"}: #{@chore.title}", status: :see_other
+  end
+
   private
 
   def set_chore
@@ -141,6 +176,12 @@ class Household::ChoresController < Household::BaseController
   # Who has the chore now, also when the tap changed nothing.
   def owner_notice
     @chore.assignee ? "Now with #{@chore.assignee.display_name}" : "Now up for grabs"
+  end
+
+  # The Someday section is closed and at the end of the board: say where a chore
+  # without a date went. Personal chores have their own section.
+  def someday_hint
+    ". It is under Someday" if @chore.due_on.nil? && !@chore.personal
   end
 
   def load_notes
@@ -175,7 +216,14 @@ class Household::ChoresController < Household::BaseController
     params[:show].presence_in(%w[mine free])
   end
 
+  # The form asks one question, "who": nobody yet (blank), a member's id, or
+  # "just_me" for a personal chore.
   def chore_params
-    params.expect(chore: FORM_FIELDS)
+    attrs = params.expect(chore: [ *FORM_FIELDS, :who ])
+    case who = attrs.delete(:who)
+    when nil then attrs
+    when "just_me" then attrs.merge(personal: true)
+    else attrs.merge(personal: false, assignee_id: who)
+    end
   end
 end

@@ -49,6 +49,8 @@
           <span data-announce-target="text"><%= message %></span>
           <% if type == "notice" && flash[:undo] %>
             <%= button_to "Undo", household_completion_path(flash[:undo], return_to: "board", show: params[:show].presence_in(%w[mine free])), method: :delete, class: "hh-btn hh-btn--text" %>
+          <% elsif type == "notice" && (moved = flash[:undo_someday]) %>
+            <%= button_to "Undo", someday_household_chore_path(moved["id"], due_on: moved["due_on"], show: params[:show].presence_in(%w[mine free])), method: :delete, class: "hh-btn hh-btn--text" %>
           <% end %>
         </div>
       <% end %>
