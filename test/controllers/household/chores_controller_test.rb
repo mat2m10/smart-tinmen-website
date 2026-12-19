@@ -164,6 +164,16 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[Now Soon Older Late Far], css_select(".hh-group--personal .hh-chore-title").map(&:text)
   end
 
+  test "a row leaves out what says nothing: once, quick and, under Just for you, personal" do
+    Chore.delete_all
+    plain = { area: "Admin", due_on: Date.current, assignee: users(:alice) }
+    homes(:ours).chores.create!(title: "Plain", personal: true, **plain)
+    homes(:ours).chores.create!(title: "Special", repeat_unit: "week", effort: 2, **plain)
+    sign_in("alice@example.com")
+    get household_root_path
+    assert_equal [ "Today · Admin", "Today · Admin · Every week · Medium" ], css_select(".hh-chore-meta").map { |meta| meta.text.squish }
+  end
+
   test "a chore wears its assignee's colour" do
     users(:bob).update!(color: "#3F8F5A")
     sign_in("alice@example.com")
@@ -190,10 +200,10 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     get household_root_path
     labels = [ free, mine, theirs ].map do |chore|
       row = css_select("li.hh-swipe").find { |li| li.at_css("#assign-#{chore.id}") }
-      row.css(".hh-chore-actions .hh-btn--text").map { |button| button.text.strip }
+      row.css(".hh-chore-actions .hh-btn--text").map { |button| button.children.reject(&:element?).map(&:text).join.strip }
     end
     assert_equal [ [ "I'll do it" ], [ "Hand over" ], [] ], labels
-    assert_select "button[type=button][popovertarget=?]", "assign-#{mine.id}", text: "Hand over"
+    assert_select "button[type=button][popovertarget=?]", "assign-#{mine.id}", text: /Hand over/, count: 1
     assert_select "#assign-#{mine.id} .hh-popover-title", text: "Who will do “Pay the rent”?"
   end
 

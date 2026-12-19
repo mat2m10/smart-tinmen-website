@@ -187,7 +187,10 @@ body.hh {
 .hh .hh-tag { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--hh-surface-2); font-size: .72rem; }
 .hh .hh-note-count { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; color: var(--hh-muted); text-decoration: none; }
 .hh .hh-note-count .ms { font-size: 15px; }
-.hh .hh-chore-actions { display: flex; gap: 4px; align-items: center; }
+.hh .hh-chore-actions { display: flex; gap: 8px; align-items: center; }
+.hh .hh-chore-actions .hh-btn, .hh .hh-assign-btn { min-height: 44px; }
+.hh .hh-assign-btn { min-width: 44px; justify-content: center; }
+.hh .hh-handover { padding: 4px 10px; }
 .hh .hh-free { font-size: .75rem; color: var(--hh-muted); }
 
 /* ---------- Who does it: avatar menu ---------- */
@@ -288,7 +291,17 @@ body.hh {
 
 @media (max-width: 480px) {
   .hh .hh-row { grid-template-columns: 1fr; }
+  /* Shorter rows on a phone. Someone else's chore: buttons beside the title.
+     Your own: the title takes the full width, the details sit beside the buttons. */
+  .hh .hh-chore { padding-top: 10px; padding-bottom: 8px; row-gap: 4px; }
   .hh .hh-chore-actions { width: 100%; justify-content: flex-end; }
+  .hh :is(.hh-chore--mine, .hh-chore--side, .hh-chore--free) .hh-btn .ms { display: none; }
+  .hh .hh-chore--side { flex-wrap: nowrap; }
+  .hh .hh-chore--side .hh-chore-main { flex: 1 1 0; }
+  .hh .hh-chore--side .hh-chore-actions, .hh .hh-chore--mine .hh-chore-actions { width: auto; margin-left: auto; }
+  .hh .hh-chore--mine .hh-chore-main { display: contents; }
+  .hh .hh-chore--mine .hh-chore-title { flex: 0 0 100%; }
+  .hh .hh-chore--mine .hh-chore-meta { flex: 1 1 110px; min-width: 0; margin: 0; }
   .hh .hh-appbar { gap: 8px; padding: 8px 12px; }
   .hh .hh-brand { display: none; }
   .hh .hh-fab span:last-child { display: none; }
