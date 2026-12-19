@@ -194,6 +194,30 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_select ".hh-bar-value", text: /\A0 points/, count: 2
   end
 
+  test "sending the add form twice adds, logs and announces the chore once" do
+    sign_in("alice@example.com")
+    form = { title: "Buy stamps", area: "Admin", due_on: Date.current, repeat_unit: "none", repeat_every: 1, effort: 1, room: "", notes: "", due_time: "", assignee_id: "" }
+    assert_difference -> { Chore.count } => 1, -> { Event.count } => 1 do
+      assert_enqueued_jobs(1, only: HouseholdPushJob) do
+        2.times do
+          post household_chores_path, params: { chore: form }
+          assert_redirected_to household_root_path
+          assert_equal "Added: Buy stamps", flash[:notice]
+        end
+      end
+    end
+
+    # Another day is another task, not a double tap.
+    assert_difference(-> { Chore.count }) { post household_chores_path, params: { chore: form.merge(due_on: Date.tomorrow) } }
+    # So is the same one from someone else, later on, or after it was done.
+    sign_in("bob@example.com")
+    assert_difference(-> { Chore.count }) { post household_chores_path, params: { chore: form } }
+    Chore.where(title: "Buy stamps", created_by: users(:bob)).sole.complete!(users(:bob))
+    assert_difference(-> { Chore.count }) { post household_chores_path, params: { chore: form } }
+    travel 3.minutes
+    assert_difference(-> { Chore.count }) { post household_chores_path, params: { chore: form } }
+  end
+
   test "invalid input re-renders the form" do
     sign_in("alice@example.com")
     post household_chores_path, params: { chore: { title: "", area: "Cleaning", due_on: Date.current } }
