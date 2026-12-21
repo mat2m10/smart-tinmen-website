@@ -59,6 +59,18 @@ class WorkControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "every id the template adds itself is reserved, so no section can reuse it" do
+    data = valid_case_study("test-rig", figures: [ { "value" => "36", "label" => "Viewpoints", "source_claim" => "C20" } ])
+    with_case_studies(data) do
+      get work_url("test-rig")
+      ids = css_select("[id]").map { |node| node["id"] }
+      assert_equal ids.uniq, ids
+      own = ids - CaseStudy.find_by_slug("test-rig").sections.map(&:id)
+      own.reject! { |id| id.end_with?(CaseStudy::HEADING_SUFFIX) }
+      assert_equal CaseStudy::RESERVED_IDS.sort, own.sort, "update CaseStudy::RESERVED_IDS when the template's ids change"
+    end
+  end
+
   test "an unknown slug is a 404" do
     with_case_studies(valid_case_study) do
       get work_url("no-such-page")
