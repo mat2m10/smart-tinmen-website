@@ -19,7 +19,11 @@ class WorkControllerTest < ActionDispatch::IntegrationTest
       assert_select "h1", count: 1, text: "Test rig"
       assert_select "main section h2", text: "The problem"
       assert_select "main section h2", text: "How it works"
-      assert_select "main section h2", text: "What is open source"
+      assert_select "main section h2", text: "What is public"
+      assert_select ".st-case-spec dt", text: "Public code"
+      # The headings give the structure: only the closing block is a named region.
+      assert_select "main section[aria-labelledby]", count: 1
+      assert_select "main section#contact[aria-labelledby='contact-heading']", count: 1
       assert_select "main section#how ol li h3", count: 2
       assert_select "main section#how .st-case-private", count: 1, text: "Not in the public code."
       assert_select "main a[href='https://github.com/example/test_repo']"
