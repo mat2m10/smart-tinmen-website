@@ -78,7 +78,7 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_equal Date.current.next_month, chore.reload.due_on
 
     delete household_chore_path(chore)
-    assert_not Chore.exists?(chore.id)
+    assert_not Chore.kept.exists?(chore.id)
   end
 
   test "a double tap on Done only counts once" do
@@ -164,6 +164,48 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[Now Soon Older Late Far], css_select(".hh-group--personal .hh-chore-title").map(&:text)
   end
 
+  test "private chores that are not for this week wait in a closed line" do
+    add = ->(title, due) { Chore.create!(home: homes(:ours), title: title, area: "Admin", due_on: due, assignee: users(:alice), personal: true) }
+    add["Now", Date.current]
+    5.times { |i| add["Late #{i}", Date.current - 10 - i] }
+    3.times { |i| add["Undated #{i}", nil] }
+    add["Far", Date.current + 30]
+    sign_in("alice@example.com")
+    get household_root_path
+    assert_select ".hh-group--personal > .hh-list .hh-chore-title", text: "Now", count: 1
+    assert_select ".hh-group--personal > .hh-list .hh-chore-title", 1
+    assert_select ".hh-group--personal details:not([open]) summary", /Not this week\s+9/
+    assert_select ".hh-group--personal details .hh-chore-title", 9
+    assert_select ".hh-group--personal h2", /Just for you, only you see these\s+1/
+
+    Chore.where(title: "Now").delete_all
+    get household_root_path
+    assert_select ".hh-group--personal > .hh-list", 0
+    assert_select ".hh-group--personal details .hh-chore-title", 9
+  end
+
+  test "a row leaves out what says nothing: once, quick and, under Just for you, personal" do
+    Chore.delete_all
+    plain = { area: "Admin", due_on: Date.current, assignee: users(:alice) }
+    homes(:ours).chores.create!(title: "Plain", personal: true, **plain)
+    homes(:ours).chores.create!(title: "Special", repeat_unit: "week", effort: 2, **plain)
+    sign_in("alice@example.com")
+    get household_root_path
+    assert_equal [ "Today · Admin", "Today · Admin · Every week · Medium" ], css_select(".hh-chore-meta").map { |meta| meta.text.squish }
+  end
+
+  test "an overdue chore says since when, not how many days late, on the board and the agenda" do
+    chores(:toilet).update!(due_on: Date.current - 34)
+    since = "since #{(Date.current - 34).strftime("%-d\u00a0%b")}" # the date stays on one line
+    sign_in("alice@example.com")
+    get household_root_path
+    assert_select ".hh-group--overdue h2", /Overdue/
+    assert_select ".hh-group--overdue .hh-due", text: since
+    assert_no_match "days late", response.body
+    get household_agenda_path
+    assert_select ".hh-group--overdue .hh-agenda-time", text: since
+  end
+
   test "a chore wears its assignee's colour" do
     users(:bob).update!(color: "#3F8F5A")
     sign_in("alice@example.com")
@@ -190,10 +232,10 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     get household_root_path
     labels = [ free, mine, theirs ].map do |chore|
       row = css_select("li.hh-swipe").find { |li| li.at_css("#assign-#{chore.id}") }
-      row.css(".hh-chore-actions .hh-btn--text").map { |button| button.text.strip }
+      row.css(".hh-chore-actions .hh-btn--text").map { |button| button.children.reject(&:element?).map(&:text).join.strip }
     end
     assert_equal [ [ "I'll do it" ], [ "Hand over" ], [] ], labels
-    assert_select "button[type=button][popovertarget=?]", "assign-#{mine.id}", text: "Hand over"
+    assert_select "button[type=button][popovertarget=?]", "assign-#{mine.id}", text: /Hand over/, count: 1
     assert_select "#assign-#{mine.id} .hh-popover-title", text: "Who will do “Pay the rent”?"
   end
 
@@ -218,15 +260,20 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     chore = chores(:toilet)
     sign_in("alice@example.com")
     post claim_household_chore_path(chore)
-    assert_equal "Now with #{users(:alice).reload.display_name}", flash[:notice]
+    assert_equal "You'll do it this time: Clean the toilet", flash[:notice]
     post assign_household_chore_path(chore), params: { assignee_id: users(:bob).id }
-    assert_equal "Now with Bob", flash[:notice]
+    assert_equal "Bob will do it: Clean the toilet", flash[:notice]
     post claim_household_chore_path(chore)
-    assert_equal "Now with Bob", flash[:notice], "an old page says who has it, not that you took it"
+    assert_equal "Bob will do it: Clean the toilet", flash[:notice], "an old page says who has it, not that you took it"
     post assign_household_chore_path(chore), params: { assignee_id: "" }
-    assert_equal "Now up for grabs", flash[:notice]
+    assert_equal "Up for grabs: Clean the toilet", flash[:notice]
+    post assign_household_chore_path(chore), params: { assignee_id: users(:alice).id }
+    assert_equal "You'll do it: Clean the toilet", flash[:notice], "given from the menu it stays yours"
+    once = Chore.create!(home: homes(:ours), title: "Buy stamps", area: "Admin")
+    post claim_household_chore_path(once)
+    assert_equal "You'll do it: Buy stamps", flash[:notice]
     follow_redirect!
-    assert_select ".hh-flash--notice", text: "Now up for grabs"
+    assert_select ".hh-flash--notice", text: "You'll do it: Buy stamps"
     assert_select "#hh-live[role=status][data-turbo-permanent]", text: ""
   end
 
@@ -276,7 +323,7 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_equal users(:alice), chore.reload.assignee
   end
 
-  test "swiping shows Edit and Delete, and deleting a chore takes its points off the balance" do
+  test "swiping shows Edit and Delete, and deleting a chore keeps the points already earned" do
     chore = chores(:toilet)
     chore.complete!(users(:alice))
     sign_in("alice@example.com")
@@ -284,12 +331,13 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_select ".hh-swipe .hh-swipe-action--delete", minimum: 1
     assert_select ".hh-bar-value", text: /\A1 point/
 
-    assert_difference -> { Completion.count }, -1 do
+    assert_no_difference -> { Completion.count } do
       delete household_chore_path(chore, show: "mine")
     end
     assert_redirected_to household_root_path(show: "mine")
+    assert_equal "chore_deleted", Event.last.action
     get household_root_path
-    assert_select ".hh-bar-value", text: /\A0 points/, count: 2
+    assert_select ".hh-bar-value", text: /\A1 point/
   end
 
   test "sending the add form twice adds, logs and announces the chore once" do
@@ -314,6 +362,127 @@ class Household::ChoresControllerTest < ActionDispatch::IntegrationTest
     assert_difference(-> { Chore.count }) { post household_chores_path, params: { chore: form } }
     travel 3.minutes
     assert_difference(-> { Chore.count }) { post household_chores_path, params: { chore: form } }
+  end
+
+  test "adding a repeating chore again after ticking the first one off adds it" do
+    sign_in("alice@example.com")
+    form = { title: "Water the plants", area: "Cleaning", due_on: Date.current + 7, repeat_unit: "week", repeat_every: 1, effort: 1 }
+    post household_chores_path, params: { chore: form }
+    # Ticked today, so its next date is the one in the form again.
+    Chore.find_by!(title: "Water the plants").complete!(users(:alice))
+    assert_difference(-> { Chore.count }) { post household_chores_path, params: { chore: form } }
+  end
+
+  test "chores without a date wait in a closed Someday section, last on the board" do
+    Chore.create!(home: homes(:ours), title: "Far away", area: "Admin", due_on: Date.current + 60)
+    chore = Chore.create!(home: homes(:ours), title: "Sort the photos", area: "Admin")
+    Chore.create!(home: homes(:ours), title: "Learn to juggle", area: "Admin", assignee: users(:alice), personal: true)
+    sign_in("alice@example.com")
+    get household_root_path
+    last = css_select(".hh-group").last
+    assert_equal [ "details", "Someday 1" ], [ last.name, last.at_css("h2").text.squish ]
+    assert_nil last["open"]
+    assert_equal [ "Sort the photos" ], last.css(".hh-chore-title").map(&:text)
+    assert_equal "No date", last.at_css(".hh-due").text
+    assert_select ".hh-group--personal .hh-chore-title", "Learn to juggle"
+
+    get edit_household_chore_path(chore)
+    assert_response :success
+    get household_agenda_path
+    assert_response :success
+    assert_select ".hh-chore-title", text: /Sort the photos|Learn to juggle/, count: 0
+
+    post complete_household_chore_path(chore), params: { seen: 0 }
+    get household_completions_path
+    assert_select ".hh-chore-title", text: "Sort the photos"
+    delete household_completion_path(chore.completions.last)
+    assert_nil chore.reload.done_at
+  end
+
+  test "a repeating chore or an appointment without a date is refused with a reason" do
+    sign_in("alice@example.com")
+    [ { repeat_unit: "week" }, { repeat_unit: "none", due_time: "10:00" } ].each do |extra|
+      assert_no_difference -> { Chore.count } do
+        post household_chores_path, params: { chore: { title: "x", area: "Admin", due_on: "", repeat_every: 1, effort: 1 }.merge(extra) }
+      end
+      assert_response :unprocessable_entity
+      assert_select ".hh-errors", /is needed for a task that repeats or has a time/
+    end
+  end
+
+  test "I'll do it holds for one round; the form and the menu hold for every round" do
+    sign_in("alice@example.com")
+    chore = chores(:toilet)
+    done = -> { post complete_household_chore_path(chore), params: { seen: chore.completions.count } }
+    due_again = -> { chore.reload.update!(due_on: Date.current) }
+
+    post claim_household_chore_path(chore)
+    # Saving the form with the owner unchanged is not a choice for good.
+    patch household_chore_path(chore), params: { chore: { title: chore.title, assignee_id: users(:alice).id, effort: 2 } }
+    assert chore.reload.taken
+    done.call
+    assert_nil chore.reload.assignee
+    delete household_completion_path(chore.completions.last, return_to: "board")
+    assert_equal users(:alice), chore.reload.assignee
+    done.call
+    due_again.call
+
+    patch household_chore_path(chore), params: { chore: { assignee_id: users(:alice).id } }
+    done.call
+    assert_equal users(:alice), chore.reload.assignee
+    due_again.call
+
+    # Taken first, then picked in the menu: that makes it theirs for good, quietly.
+    post assign_household_chore_path(chore), params: { assignee_id: "" }
+    post claim_household_chore_path(chore)
+    assert chore.reload.taken
+    assert_no_difference -> { Event.count } do
+      post assign_household_chore_path(chore), params: { assignee_id: users(:alice).id }
+    end
+    done.call
+    assert_equal users(:alice), chore.reload.assignee
+  end
+
+  test "someone picked under Who will do it keeps a repeating chore after Done" do
+    sign_in("alice@example.com")
+    done = ->(chore) { post complete_household_chore_path(chore), params: { seen: chore.completions.count } }
+    [ users(:alice), users(:bob) ].each do |owner|
+      title = "Given to #{owner.name}"
+      post household_chores_path, params: { chore: { title: title, area: "Admin", who: owner.id, due_on: Date.current, repeat_unit: "week", repeat_every: 1, effort: 1 } }
+      given = Chore.find_by!(title: title)
+      done.call(given)
+      assert_equal [ owner, 1 ], [ given.reload.assignee, given.completions.count ]
+    end
+
+    # Taken by Alice, then given to Bob in the form.
+    chore = chores(:toilet)
+    post claim_household_chore_path(chore)
+    patch household_chore_path(chore), params: { chore: { who: users(:bob).id } }
+    done.call(chore)
+    assert_equal [ users(:bob), 1 ], [ chore.reload.assignee, chore.completions.count ]
+  end
+
+  test "an edit that leaves Who will do it alone keeps a claim for one round" do
+    sign_in("alice@example.com")
+    chore = chores(:toilet)
+    post claim_household_chore_path(chore)
+    patch household_chore_path(chore), params: { chore: { title: "Clean both toilets", who: users(:alice).id } }
+    post complete_household_chore_path(chore), params: { seen: 0 }
+    assert_equal [ nil, 1 ], [ chore.reload.assignee, chore.completions.count ]
+  end
+
+  test "Just me is refused for a chore someone else has done, and the balance stays" do
+    chore = chores(:toilet)
+    chore.complete!(users(:bob))
+    sign_in("alice@example.com")
+    [ { who: "just_me" }, { personal: "1" } ].each do |answer| # the form, and a page from before it
+      patch household_chore_path(chore), params: { chore: answer }
+      assert_response :unprocessable_entity
+      assert_match "Someone else has done this one, so it stays shared.", response.body
+      assert_not chore.reload.personal
+    end
+    get household_root_path
+    assert_select ".hh-bar-value", /\A1 point\b/
   end
 
   test "invalid input re-renders the form" do

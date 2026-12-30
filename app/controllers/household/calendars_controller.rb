@@ -12,7 +12,7 @@ class Household::CalendarsController < ActionController::Base
     home = Home.assistant_home
     return head :not_found unless home
 
-    chores = home.chores.shared.pending.includes(:assignee).order(:due_on, :title)
+    chores = home.chores.shared.pending.dated.includes(:assignee).order(:due_on, :title)
     chores = chores.where(planning: true) if params[:only] == "planning"
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
     response.headers["Cache-Control"] = "private, max-age=900"

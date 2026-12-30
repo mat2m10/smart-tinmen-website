@@ -31,6 +31,29 @@ class OmniauthRequestPhaseTest < ActionDispatch::IntegrationTest
     assert query["state"].present?, "the request phase must set a CSRF state"
   end
 
+  test "sign-in starts on every address the site is served from" do
+    %w[smarttinmen.com www.smarttinmen.com smart-tinmen-website-a91f0eccd293.herokuapp.com localhost 127.0.0.1].each do |name|
+      host! name
+      start_sign_in
+      location = URI.parse(response.location)
+      assert_equal "accounts.google.com", location.host, name
+      assert_equal "http://#{name}/auth/google_oauth2/callback", Rack::Utils.parse_query(location.query)["redirect_uri"]
+    end
+  end
+
+  test "sign-in does not start, or finish, on another address" do
+    host! "smarttinmen.com.example.org"
+    start_sign_in
+    assert_match %r{/auth/failure\?message=invalid_host}, response.location
+
+    host! "smarttinmen.com"
+    start_sign_in("X-Forwarded-Host" => "example.org")
+    assert_match %r{/auth/failure\?message=invalid_host}, response.location
+
+    get "/auth/google_oauth2/callback", headers: { "X-Forwarded-Host" => "example.org" }
+    assert_match %r{/auth/failure\?message=invalid_host}, response.location
+  end
+
   test "posting the sign-in form without a CSRF token does not reach Google" do
     get household_login_path
     post "/auth/google_oauth2"
@@ -42,5 +65,14 @@ class OmniauthRequestPhaseTest < ActionDispatch::IntegrationTest
   test "a GET to the sign-in endpoint does not start the flow" do
     get "/auth/google_oauth2"
     assert_not_equal "accounts.google.com", (URI.parse(response.location).host if response.redirect?)
+  end
+
+  private
+
+  def start_sign_in(headers = {})
+    get household_login_path
+    token = css_select("form[action='/auth/google_oauth2'] input[name='authenticity_token']").first["value"]
+    post "/auth/google_oauth2", params: { authenticity_token: token }, headers: headers
+    assert_response :redirect
   end
 end

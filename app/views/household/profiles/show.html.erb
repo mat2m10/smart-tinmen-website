@@ -46,8 +46,16 @@
   <button type="button" class="hh-btn hh-btn--tonal" data-push-target="button" data-action="push#toggle">Turn on notifications</button>
 </section>
 
+<% if Household::MorningReminder.enabled? %>
+  <section class="hh-card hh-push" aria-label="Morning reminder">
+    <p>Morning reminder: <strong><%= current_user.morning_reminder ? "on" : "off" %></strong>. One message at 8:00 with what is due that day and is yours or up for grabs. Nothing due, no message. It goes to your phones that have notifications on.</p>
+    <%= button_to current_user.morning_reminder ? "Turn off the reminder" : "Turn on the reminder", household_profile_path, method: :patch,
+                  params: { user: { morning_reminder: !current_user.morning_reminder } }, class: "hh-btn hh-btn--tonal" %>
+  </section>
+<% end %>
+
 <section class="hh-card hh-profile-more">
   <%= link_to household_members_path, class: "hh-btn hh-btn--text" do %><span class="ms" aria-hidden="true">group</span>Members and invites<% end %>
   <p class="hh-hint">This profile is your account on smarttinmen.com; other apps on the site can use the same name and colour.</p>
-  <%= button_to household_logout_path, method: :delete, class: "hh-btn hh-btn--text" do %><span class="ms" aria-hidden="true">logout</span>Sign out<% end %>
+  <%= button_to household_logout_path, method: :delete, params: { endpoint: "" }, class: "hh-btn hh-btn--text", form: { data: { controller: "signout" } } do %><span class="ms" aria-hidden="true">logout</span>Sign out<% end %>
 </section>

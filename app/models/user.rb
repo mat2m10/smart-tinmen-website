@@ -24,6 +24,11 @@ class User < ApplicationRecord
   PHOTO_MAX_BYTES = 2.megabytes
   validate :photo_allowed
 
+  before_validation -> { self.morning_reminder = false if morning_reminder.nil? }
+  # Turned on later in the day, the reminder starts tomorrow: today's hour has passed.
+  before_save -> { self.last_reminded_on = Date.current if Household::MorningReminder.started_today? },
+              if: -> { morning_reminder && morning_reminder_changed? }
+
   # Takes an uploaded picture; the type comes from the bytes, not the browser.
   def photo_upload=(file)
     return unless file.respond_to?(:read)
@@ -77,9 +82,10 @@ class User < ApplicationRecord
 
   # The number on the app icon: every open chore that is yours, also the ones
   # due later (you can often do them early), plus what is up for grabs by
-  # today. A ticked repeating chore resting until its next date is left out.
+  # today. A ticked repeating chore resting until its next date is left out, and
+  # so are chores without a date: those can wait.
   def badge_count(today = Date.current)
-    chores = Chore.visible_to(self).pending
+    chores = Chore.visible_to(self).pending.dated
     chores.where(assignee_id: id).or(chores.where(assignee_id: nil, due_on: ..today))
           .includes(:completions).count { |chore| !chore.resting?(today) }
   end

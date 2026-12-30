@@ -45,6 +45,49 @@ class Household::ApiTest < ActionDispatch::IntegrationTest
     assert_equal "10:00", response.parsed_body["due_time"]
   end
 
+  test "a chore can have no date" do
+    post household_api_chores_path, headers: auth, as: :json, params: { chore: { title: "Sort the photos", area: "Admin", due_on: nil } }
+    assert_response :created
+    assert_nil response.parsed_body.fetch("due_on")
+    get household_api_chores_path, headers: auth
+    assert_nil response.parsed_body.find { |c| c["title"] == "Sort the photos" }.fetch("due_on")
+    chore = Chore.find_by!(title: "Sort the photos")
+    patch household_api_chore_path(chore), headers: auth, as: :json, params: { chore: { due_time: "10:00" } }
+    assert_response :unprocessable_entity
+    patch household_api_chore_path(chore), headers: auth, as: :json, params: { chore: { due_on: Date.tomorrow, due_time: "10:00" } }
+    assert_response :success
+  end
+
+  test "an owner set by Claude stays after Done, a claim does not" do
+    chore = chores(:toilet)
+    patch household_api_chore_path(chore), headers: auth, as: :json, params: { chore: { assignee_email: "alice@example.com" } }
+    post complete_household_api_chore_path(chore), headers: auth, as: :json, params: { completion: { by: "bob@example.com" } }
+    assert_equal "alice@example.com", response.parsed_body["assignee_email"]
+
+    chore.reload.update!(assignee: nil)
+    chore.update!(assignee: users(:alice), taken: true)
+    post complete_household_api_chore_path(chore), headers: auth, as: :json, params: { completion: { by: "bob@example.com" } }
+    assert_nil response.parsed_body["assignee_email"]
+  end
+
+  test "naming the owner who had taken a chore makes it theirs for every round" do
+    chore = chores(:toilet)
+    chore.update!(assignee: users(:alice), taken: true)
+    patch household_api_chore_path(chore), headers: auth, as: :json, params: { chore: { title: "Clean both toilets" } }
+    assert chore.reload.taken
+    patch household_api_chore_path(chore), headers: auth, as: :json, params: { chore: { assignee_email: "alice@example.com" } }
+    assert_not chore.reload.taken
+  end
+
+  test "a chore someone else has done can't be made personal" do
+    chore = chores(:toilet)
+    chore.complete!(users(:bob))
+    patch household_api_chore_path(chore), headers: auth, as: :json, params: { chore: { personal: true, assignee_email: "alice@example.com" } }
+    assert_response :unprocessable_entity
+    assert_equal [ "Someone else has done this one, so it stays shared. Add a new private task instead." ], response.parsed_body["errors"]
+    assert_not chore.reload.personal
+  end
+
   test "rejects an unknown assignee and invalid data" do
     post household_api_chores_path, headers: auth, as: :json, params: { chore: { title: "x", area: "Cleaning", due_on: Date.current, assignee_email: "nobody@example.com" } }
     assert_response :unprocessable_entity

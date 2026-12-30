@@ -53,6 +53,42 @@ class ChoreTest < ActiveSupport::TestCase
     end
   end
 
+  test "weekdays keep their rhythm without the fixed date box" do
+    tuesday, wednesday, thursday, friday, monday = [ 24, 25, 26, 27, 30 ].map { |day| Date.new(2026, 11, day) }
+    { [ tuesday, wednesday ] => wednesday, [ friday, thursday ] => monday, [ wednesday, wednesday ] => thursday }.each do |(due, ticked), next_round|
+      chore = Chore.create!(home: homes(:ours), title: "Walk the dog", area: "Kids", due_on: due, repeat_unit: "weekday")
+      chore.complete!(users(:alice), on: ticked)
+      assert_equal next_round, chore.reload.due_on, "due #{due}, ticked #{ticked}"
+    end
+    daily = Chore.new(due_on: tuesday, repeat_unit: "day")
+    assert_equal thursday, daily.next_due_after(wednesday)
+  end
+
+  test "a chore someone else has done can't become personal, one you did yourself or nobody did can" do
+    stays = "Someone else has done this one, so it stays shared. Add a new private task instead."
+    chore = chores(:toilet)
+    chore.complete!(users(:alice))
+    chore.complete!(users(:bob))
+    assert_not chore.update(personal: true, assignee: users(:alice))
+    assert_equal [ stays ], chore.errors[:personal]
+    assert_equal [ stays ], chore.errors.full_messages
+    assert_not chore.reload.personal
+
+    chore.completions.where(user: users(:bob)).update_all(user_id: nil) # someone who left
+    assert_not chore.update(personal: true, assignee: users(:alice))
+    chore.reload.completions.where(user_id: nil).delete_all
+    assert chore.update(personal: true, assignee: users(:alice))
+    assert chores(:rent).update(personal: true, assignee: users(:alice))
+  end
+
+  test "a personal chore from before that rule can still be edited and done" do
+    chore = chores(:toilet)
+    chore.complete!(users(:bob))
+    chore.update_columns(personal: true, assignee_id: users(:alice).id)
+    assert chore.reload.update(title: "Still mine")
+    assert chore.complete!(users(:alice))
+  end
+
   test "a one-off chore is closed when done" do
     chore = chores(:gp)
     chore.complete!(users(:alice))
@@ -77,6 +113,58 @@ class ChoreTest < ActiveSupport::TestCase
     assert_equal :week, chore.bucket(today)
     chore.due_on = today + 7
     assert_equal :later, chore.bucket(today)
+    chore.due_on = nil
+    assert_equal :someday, chore.bucket(today)
+  end
+
+  test "a missed round does not hide today's, where the rounds are days on the calendar" do
+    tuesday = Date.new(2026, 11, 24)
+    days = { 0 => "Tue", 1 => "Wed", 4 => "Sat", 6 => "Mon", 7 => "next Tue" }
+    today_on = lambda do |**attrs|
+      chore = Chore.new(due_on: tuesday, **attrs)
+      days.filter_map do |after, name|
+        bucket = chore.bucket(tuesday + after)
+        assert_includes %i[today overdue], bucket
+        name if bucket == :today
+      end
+    end
+    assert_equal days.values, today_on.call(repeat_unit: "day")
+    assert_equal [ "Tue", "Sat", "Mon" ], today_on.call(repeat_unit: "day", repeat_every: 2)
+    assert_equal [ "Tue", "Wed", "Mon", "next Tue" ], today_on.call(repeat_unit: "weekday")
+    assert_equal [ "Tue", "next Tue" ], today_on.call(repeat_unit: "week", fixed_schedule: true)
+    assert_equal [ "Tue" ], today_on.call(repeat_unit: "week")
+    assert_equal [ "Tue" ], today_on.call(repeat_unit: "none")
+    assert_equal [ "Tue" ], today_on.call(repeat_unit: "none", fixed_schedule: true)
+  end
+
+  test "only a one-off chore without a time can do without a date" do
+    chore = chores(:gp)
+    assert chore.update(due_on: nil)
+    assert_not chore.update(due_time: "10:00")
+    assert_equal [ "Due on is needed for a task that repeats or has a time" ], chore.errors.full_messages
+    chore.reload
+    Chore::REPEAT_UNITS.without("none").each do |unit|
+      assert_not chore.update(repeat_unit: unit), unit
+      assert chore.errors[:due_on].any?, unit
+      chore.reload
+    end
+  end
+
+  test "a chore without a date can be ticked and taken back" do
+    chore = chores(:gp)
+    chore.update!(due_on: nil)
+    tick = chore.complete!(users(:bob))
+    assert chore.reload.done_at
+    assert_not chore.resting?
+    assert chore.undo!(tick)
+    assert_nil chore.reload.done_at
+    assert_nil chore.due_on
+  end
+
+  test "taking the date and time off an appointment removes its calendar event" do
+    chore = chores(:gp)
+    chore.update!(due_time: "09:00")
+    assert_enqueued_with(job: HouseholdCalendarJob, args: [ chore.id ]) { chore.update!(due_time: nil, due_on: nil) }
   end
 
   test "needs an area, keeps room names short, rejects an assignee that does not exist" do
@@ -170,6 +258,68 @@ class ChoreTest < ActiveSupport::TestCase
     assert_equal [ users(:alice), users(:bob) ], [ older.user, latest.user ]
     assert_not chore.undo!(older)
     assert chore.undo!(latest)
+  end
+
+  test "a taken repeating chore is up for grabs again after Done, whoever ticks it, and undo gives it back" do
+    chore = chores(:toilet)
+    chore.update!(assignee: users(:alice), taken: true)
+    tick = chore.complete!(users(:bob))
+    assert_nil chore.reload.assignee
+    assert_not chore.taken
+    assert chore.undo!(tick)
+    assert_equal [ users(:alice), true, Date.current ], [ chore.reload.assignee, chore.taken, chore.due_on ]
+    chore.complete!(users(:alice))
+    assert_nil chore.reload.assignee
+  end
+
+  test "a chore given on purpose keeps its owner after Done and after undo" do
+    chore = chores(:toilet)
+    chore.update!(assignee: users(:alice))
+    tick = chore.complete!(users(:alice))
+    assert_equal users(:alice), chore.reload.assignee
+    chore.undo!(tick)
+    assert_equal [ users(:alice), false ], [ chore.reload.assignee, chore.taken ]
+  end
+
+  test "undo does not take the chore from someone who has it by now, or give it to someone who left" do
+    chore = chores(:toilet)
+    chore.update!(assignee: users(:alice), taken: true)
+    tick = chore.complete!(users(:alice))
+    chore.update!(assignee: users(:bob), taken: true)
+    assert chore.undo!(tick)
+    assert_equal [ users(:bob), true ], [ chore.reload.assignee, chore.taken ]
+
+    chore.update!(assignee: nil)
+    chore.update!(assignee: users(:alice), taken: true)
+    tick = chore.complete!(users(:alice))
+    users(:alice).update!(home: nil)
+    assert Chore.find(chore.id).undo!(Completion.find(tick.id))
+    assert_nil chore.reload.assignee
+  end
+
+  test "giving, releasing or making it personal ends a claim; other edits don't" do
+    chore = chores(:toilet)
+    chore.update!(assignee: users(:alice), taken: true)
+    chore.update!(title: "Clean both toilets")
+    assert chore.taken
+    chore.update!(assignee: users(:bob))
+    assert_not chore.taken
+    chore.update!(assignee: nil)
+    chore.update!(assignee: users(:alice), taken: true)
+    chore.update!(personal: true)
+    assert_not chore.taken
+    chore.complete!(users(:alice))
+    assert_equal users(:alice), chore.reload.assignee
+  end
+
+  test "a taken one-off chore stays with its owner when done" do
+    chore = chores(:gp)
+    chore.update!(assignee: nil)
+    chore.update!(assignee: users(:alice), taken: true)
+    tick = chore.complete!(users(:alice))
+    assert_equal users(:alice), chore.reload.assignee
+    chore.undo!(tick)
+    assert_equal [ users(:alice), true ], [ chore.reload.assignee, chore.taken ]
   end
 
   test "editing a resting chore brings it back on the board" do

@@ -10,6 +10,6 @@ class HouseholdCalendarJob < ApplicationJob
     return unless calendar
 
     chore = Chore.includes(:assignee).find_by(id: chore_id)
-    chore&.due_time && !chore.personal ? calendar.upsert(chore) : calendar.delete(chore_id)
+    chore&.due_time && !chore.personal && !chore.deleted_at? ? calendar.upsert(chore) : calendar.delete(chore_id)
   end
 end

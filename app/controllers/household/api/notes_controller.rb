@@ -11,7 +11,7 @@ class Household::Api::NotesController < Household::Api::BaseController
     attrs = params.expect(note: %i[body chore_id])
     note = @home.notes.new(body: attrs[:body], from_claude: true)
     if attrs[:chore_id].present?
-      note.chore = @home.chores.find_by(id: attrs[:chore_id])
+      note.chore = @home.chores.kept.find_by(id: attrs[:chore_id])
       return render json: { errors: [ "Unknown chore_id" ] }, status: :unprocessable_entity unless note.chore
     end
 

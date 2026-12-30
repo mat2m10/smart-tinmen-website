@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <title><%= content_for?(:title) ? "#{yield(:title)} · Household" : "Household" %></title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#FBF7F1">
     <link rel="manifest" href="<%= household_manifest_path %>">
@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-title" content="Household">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
-    <%# Done, take and drop redirect back to the same page: keep the scroll position. %>
+    <%# Done, "I'll do it" and handing over redirect back to the same page: keep the scroll position. %>
     <%= turbo_refresh_scroll_tag :preserve %>
     <%= yield :head %>
     <link rel="icon" href="<%= asset_path('favicon.ico') %>" sizes="any">
@@ -23,7 +23,7 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="hh"<% if current_user %> data-controller="badge" data-badge-count-value="<%= current_user.badge_count %>"<% end %>>
+  <body class="hh"<% if current_user %> data-controller="badge phone" data-badge-count-value="<%= current_user.badge_count %>"<% end %>>
     <% if current_user %>
       <header class="hh-appbar">
         <%= link_to "Household", household_root_path, class: "hh-brand" %>
@@ -36,23 +36,33 @@
         </nav>
         <div class="hh-me">
           <%= link_to household_profile_path, class: "hh-me-link", aria: { label: "Your profile", current: (controller_name == "profiles" ? "page" : nil) } do %><%= avatar(current_user, title: "Your profile") %><% end %>
-          <%= button_to household_logout_path, method: :delete, class: "hh-icon-btn", form: { class: "hh-signout" }, title: "Sign out", aria: { label: "Sign out" } do %><span class="ms" aria-hidden="true">logout</span><% end %>
+          <%= button_to household_logout_path, method: :delete, params: { endpoint: "" }, class: "hh-icon-btn", form: { class: "hh-signout", data: { controller: "signout" } }, title: "Sign out", aria: { label: "Sign out" } do %><span class="ms" aria-hidden="true">logout</span><% end %>
         </div>
       </header>
     <% end %>
     <%# Stays in the page between Turbo visits, so screen readers hear each new message (announce_controller.js). %>
     <div id="hh-live" class="hh-visually-hidden" role="status" data-turbo-permanent></div>
     <main class="hh-page">
-      <% flash.each do |type, message| %>
-        <% next unless type.in?(%w[notice alert]) %>
-        <div class="hh-flash hh-flash--<%= type %>" data-controller="announce" data-turbo-temporary>
-          <span data-announce-target="text"><%= message %></span>
-          <% if type == "notice" && flash[:undo] %>
-            <%= button_to "Undo", household_completion_path(flash[:undo], return_to: "board", show: params[:show].presence_in(%w[mine free])), method: :delete, class: "hh-btn hh-btn--text" %>
-          <% end %>
-        </div>
-      <% end %>
       <%= yield %>
     </main>
+    <%# Add (on pages that have it) and the message of the last tap share one strip, so neither floats over the page. %>
+    <% messages = flash.select { |type, _| type.in?(%w[notice alert]) } %>
+    <% if messages.any? || content_for?(:add) %>
+      <div class="hh-strip">
+        <div class="hh-strip-inner">
+          <%= yield :add %>
+          <% messages.each do |type, message| %>
+            <div class="hh-flash hh-flash--<%= type %>" data-controller="announce" data-turbo-temporary>
+              <span data-announce-target="text"><%= message %></span>
+              <% if type == "notice" && flash[:undo] %>
+                <%= button_to "Undo", household_completion_path(flash[:undo], return_to: "board", show: params[:show].presence_in(%w[mine free])), method: :delete, class: "hh-btn hh-btn--text" %>
+              <% elsif type == "notice" && (moved = flash[:undo_someday]) %>
+                <%= button_to "Undo", someday_household_chore_path(moved["id"], due_on: moved["due_on"], show: params[:show].presence_in(%w[mine free])), method: :delete, class: "hh-btn hh-btn--text" %>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
   </body>
 </html>

@@ -1,135 +1,88 @@
 <!doctype html>
-
 <html lang="en">
-
   <head>
-
-    <title>The page you were looking for doesn't exist (404 Not found)</title>
-
     <meta charset="utf-8">
-    <meta name="viewport" content="initial-scale=1, width=device-width">
+    <title>Page not found · Smart Tinmen</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M32 20V10' stroke='%23132321' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='8' r='4' fill='%238EE5D7' stroke='%23132321' stroke-width='3'/%3E%3Crect x='13' y='20' width='38' height='37' rx='9' fill='%238EE5D7' stroke='%23132321' stroke-width='3'/%3E%3Ccircle cx='19' cy='25' r='1.6' fill='%23132321'/%3E%3Ccircle cx='45' cy='25' r='1.6' fill='%23132321'/%3E%3Ccircle cx='19' cy='51' r='1.6' fill='%23132321'/%3E%3Ccircle cx='45' cy='51' r='1.6' fill='%23132321'/%3E%3Cpath d='M21 36q4-4 8 0' fill='none' stroke='%23132321' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='35' r='5' fill='%23fff' stroke='%23132321' stroke-width='3'/%3E%3Ccircle cx='40' cy='35' r='1.8' fill='%23132321'/%3E%3Cpath d='M24 45q8 5 16 0' fill='none' stroke='%23132321' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
     <style>
-
-      *, *::before, *::after {
-        box-sizing: border-box;
+      /* The same style in all five error pages (test/integration/error_pages_test.rb
+         checks that). Colours and shapes are those of home.css. Self-contained: no
+         script, web font or other request, so a page works while the app is down. */
+      :root {
+        --paper: #F1F4F3; --surface: #FFFFFF; --ink: #132321; --muted: #556663;
+        --line: #D3DCDA; --mint-wash: #DCF4EF; --teal: #0D6B60; --rivet: #A9B8B5;
+        color-scheme: light;
       }
-
-      * {
-        margin: 0;
-      }
-
-      html {
-        font-size: 16px;
-      }
-
-      body {
-        background: #FFF;
-        color: #261B23;
-        display: grid;
-        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Aptos, Roboto, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-        font-size: clamp(1rem, 2.5vw, 2rem);
-        -webkit-font-smoothing: antialiased;
-        font-style: normal;
-        font-weight: 400;
-        letter-spacing: -0.0025em;
-        line-height: 1.4;
-        min-height: 100dvh;
-        place-items: center;
-        text-rendering: optimizeLegibility;
-        -webkit-text-size-adjust: 100%;
-      }
-
-      #error-description {
-        fill: #d30001;
-      }
-
-      #error-id {
-        fill: #f0eff0;
-      }
-
       @media (prefers-color-scheme: dark) {
-        body {
-          background: #101010;
-          color: #e0e0e0;
-        }
-
-        #error-description {
-          fill: #FF6161;
-        }
-
-        #error-id {
-          fill: #2c2c2c;
+        :root {
+          --paper: #0D1615; --surface: #14201F; --ink: #E4EEEC; --muted: #92A5A1;
+          --line: #253432; --mint-wash: #3E504D; --teal: #7FDCCB; --rivet: #3E504D;
+          color-scheme: dark;
         }
       }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.6 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+      main, header { max-width: 688px; margin: 0 auto; padding: 0 24px; }
+      header { display: flex; align-items: center; padding-top: 22px; padding-bottom: 22px; font: 800 18px/1 "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.01em; text-transform: uppercase; }
+      header svg { flex: none; margin-right: 12px; }
+      main { padding-top: 24px; padding-bottom: 56px; }
+      h1 { margin: 10px 0 14px; font: 800 30px/1.1 "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: -0.015em; }
+      p { margin: 0; }
+      a { color: var(--teal); text-underline-offset: 3px; }
+      a:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 4px; }
+      .label { font: 500 13px/1.4 "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal); }
+      .text { max-width: 54ch; color: var(--muted); font-size: 18px; }
+      .links { margin-top: 18px; }
+      .links a { display: inline-block; margin: 8px 20px 0 0; padding: 10px 0; }
+      .links .button { margin-right: 24px; padding: 12px 22px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--ink); color: var(--paper); font-size: 15px; font-weight: 600; text-decoration: none; }
+      .links a:last-child { margin-right: 0; }
+      .links .button:focus-visible { border-radius: 10px; }
 
-      a {
-        color: inherit;
-        font-weight: 700;
-        text-decoration: underline;
-        text-underline-offset: 0.0925em;
+      /* Riveted plate around the text. */
+      .plate { position: relative; padding: 40px 36px 36px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); }
+      .rivet { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--rivet); box-shadow: inset -1px -1px 0 rgba(0, 0, 0, 0.18); }
+      .tl { top: 10px; left: 10px; } .tr { top: 10px; right: 10px; } .bl { bottom: 10px; left: 10px; } .br { bottom: 10px; right: 10px; }
+
+      /* The 404 plate. */
+      .porthole { display: block; width: 100%; max-width: 480px; height: auto; margin-bottom: 28px; }
+      .f-surface { fill: var(--surface); } .f-hole { fill: var(--mint-wash); } .f-rivet { fill: var(--rivet); } .f-paper { fill: var(--paper); }
+      .s-line { stroke: var(--line); } .s-ink { stroke: var(--ink); } .s-rivet { stroke: var(--rivet); }
+
+      @media (min-width: 600px) { h1 { font-size: 38px; } }
+      @media (max-width: 480px) {
+        main, header { padding-left: 16px; padding-right: 16px; }
+        main { padding-top: 8px; }
+        .plate { padding: 32px 22px 28px; }
+        .porthole { max-width: 320px; margin-bottom: 20px; }
       }
-
-      b, strong {
-        font-weight: 700;
-      }
-
-      i, em {
-        font-style: italic;
-      }
-
-      main {
-        display: grid;
-        gap: 1em;
-        padding: 2em;
-        place-items: center;
-        text-align: center;
-      }
-
-      main header {
-        width: min(100%, 12em);
-      }
-
-      main header svg {
-        height: auto;
-        max-width: 100%;
-        width: 100%;
-      }
-
-      main article {
-        width: min(100%, 30em);
-      }
-
-      main article p {
-        font-size: 75%;
-      }
-
-      main article br {
-        display: none;
-
-        @media(min-width: 48em) {
-          display: inline;
-        }
-      }
-
     </style>
-
   </head>
-
   <body>
-
-    <!-- This file lives in public/404.html -->
-
+    <header>
+      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 64 64"><path d="M32 20V10" stroke="#132321" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="8" r="4" fill="#8EE5D7" stroke="#132321" stroke-width="3"/><rect x="13" y="20" width="38" height="37" rx="9" fill="#8EE5D7" stroke="#132321" stroke-width="3"/><circle cx="19" cy="25" r="1.6" fill="#132321"/><circle cx="45" cy="25" r="1.6" fill="#132321"/><circle cx="19" cy="51" r="1.6" fill="#132321"/><circle cx="45" cy="51" r="1.6" fill="#132321"/><path d="M21 36q4-4 8 0" fill="none" stroke="#132321" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="35" r="5" fill="#fff" stroke="#132321" stroke-width="3"/><circle cx="40" cy="35" r="1.8" fill="#132321"/><path d="M24 45q8 5 16 0" fill="none" stroke="#132321" stroke-width="3" stroke-linecap="round"/></svg>
+      Smart Tinmen
+    </header>
     <main>
-      <header>
-        <svg height="172" viewBox="0 0 480 172" width="480" xmlns="http://www.w3.org/2000/svg"><path d="m124.48 3.00509-45.6889 100.02991h26.2239v-28.1168h38.119v28.1168h21.628v35.145h-21.628v30.82h-37.308v-30.82h-72.1833v-31.901l50.2851-103.27391zm115.583 168.69891c-40.822 0-64.884-35.146-64.884-85.7015 0-50.5554 24.062-85.700907 64.884-85.700907 40.823 0 64.884 35.145507 64.884 85.700907 0 50.5555-24.061 85.7015-64.884 85.7015zm0-133.2831c-17.572 0-22.709 21.8984-22.709 47.5816 0 25.6835 5.137 47.5815 22.709 47.5815 17.303 0 22.71-21.898 22.71-47.5815 0-25.6832-5.407-47.5816-22.71-47.5816zm165.328-35.41581-45.689 100.02991h26.224v-28.1168h38.119v28.1168h21.628v35.145h-21.628v30.82h-37.308v-30.82h-72.184v-31.901l50.285-103.27391z" id="error-id"/><path d="m157.758 68.9967v34.0033h-7.199l-14.233-19.8814v19.8814h-8.584v-34.0033h8.307l13.125 18.7184v-18.7184zm28.454 21.5428c0 7.6978-5.15 13.0145-12.737 13.0145-7.532 0-12.738-5.3167-12.738-13.0145s5.206-13.0143 12.738-13.0143c7.587 0 12.737 5.3165 12.737 13.0143zm-8.528 0c0-3.4336-1.496-5.8703-4.209-5.8703-2.659 0-4.154 2.4367-4.154 5.8703s1.495 5.8149 4.154 5.8149c2.713 0 4.209-2.3813 4.209-5.8149zm13.184 3.8766v-9.5807h-3.655v-6.7564h3.655v-6.8671h8.584v6.8671h5.205v6.7564h-5.205v8.307c0 1.9383.941 2.769 2.658 2.769.941 0 1.994-.2216 2.769-.5538v7.3654c-.997.443-2.88.775-4.818.775-5.87 0-9.193-2.769-9.193-9.0819zm37.027 8.5839h-8.806v-34.0033h23.924v7.6978h-15.118v6.7564h13.9v7.5316h-13.9zm41.876-12.4605c0 7.6978-5.15 13.0145-12.737 13.0145-7.532 0-12.738-5.3167-12.738-13.0145s5.206-13.0143 12.738-13.0143c7.587 0 12.737 5.3165 12.737 13.0143zm-8.529 0c0-3.4336-1.495-5.8703-4.208-5.8703-2.659 0-4.154 2.4367-4.154 5.8703s1.495 5.8149 4.154 5.8149c2.713 0 4.208-2.3813 4.208-5.8149zm35.337-12.4605v24.921h-8.695v-2.16c-1.329 1.551-3.821 2.714-6.646 2.714-5.482 0-8.75-3.5999-8.75-9.1379v-16.3371h8.64v14.288c0 2.1045.997 3.5997 3.212 3.5997 1.606 0 3.101-1.0522 3.544-2.769v-15.1187zm4.076 24.921v-24.921h8.694v2.1598c1.385-1.5506 3.822-2.7136 6.701-2.7136 5.538 0 8.806 3.5997 8.806 9.1377v16.3371h-8.639v-14.2327c0-2.049-1.053-3.5443-3.268-3.5443-1.717 0-3.156.9969-3.6 2.7136v15.0634zm44.113 0v-1.994c-1.163 1.329-3.6 2.548-6.147 2.548-7.2 0-11.132-5.8151-11.132-13.0145s3.932-13.0143 11.132-13.0143c2.547 0 4.984 1.2184 6.147 2.5475v-13.0697h8.695v35.997zm0-9.1931v-6.5902c-.665-1.3291-2.16-2.326-3.821-2.326-2.991 0-4.763 2.4368-4.763 5.6488s1.772 5.5934 4.763 5.5934c1.717 0 3.156-.9415 3.821-2.326z" id="error-description"/></svg>
-      </header>
-      <article>
-        <p><strong>The page you were looking for doesn't exist.</strong> You may have mistyped the address or the page may have moved. If you're the application owner check the logs for more information.</p>
-      </article>
+      <svg class="porthole" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="480" height="200" viewBox="0 0 480 200" fill="none">
+        <clipPath id="hole"><circle cx="240" cy="89" r="62"/></clipPath>
+        <rect class="f-surface s-line" x="1" y="1" width="478" height="176" rx="14" fill="#FFFFFF" stroke="#D3DCDA" stroke-width="2"/>
+        <path class="s-ink" d="M112 142V38L50 112H140M402 142V38L340 112H430" stroke="#132321" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle class="f-hole" cx="240" cy="89" r="62" fill="#DCF4EF"/>
+        <g clip-path="url(#hole)"><g transform="translate(163.2 44) scale(2.4)"><path d="M32 20V10" stroke="#132321" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="8" r="4" fill="#8EE5D7" stroke="#132321" stroke-width="3"/><rect x="13" y="20" width="38" height="37" rx="9" fill="#8EE5D7" stroke="#132321" stroke-width="3"/><circle cx="19" cy="25" r="1.6" fill="#132321"/><circle cx="45" cy="25" r="1.6" fill="#132321"/><circle cx="19" cy="51" r="1.6" fill="#132321"/><circle cx="45" cy="51" r="1.6" fill="#132321"/><path d="M21 36q4-4 8 0" fill="none" stroke="#132321" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="35" r="5" fill="#fff" stroke="#132321" stroke-width="3"/><circle cx="40" cy="35" r="1.8" fill="#132321"/><path d="M24 45q8 5 16 0" fill="none" stroke="#132321" stroke-width="3" stroke-linecap="round"/></g></g>
+        <circle class="s-ink" cx="240" cy="89" r="62" stroke="#132321" stroke-width="8"/>
+        <g class="f-rivet" fill="#A9B8B5"><circle cx="17" cy="17" r="5"/><circle cx="463" cy="17" r="5"/><circle cx="17" cy="161" r="5"/><circle cx="446" cy="192" r="5"/></g>
+        <circle class="f-paper s-rivet" cx="463" cy="161" r="4.5" fill="#F1F4F3" stroke="#A9B8B5" stroke-width="2"/>
+      </svg>
+      <p class="label">Error 404</p>
+      <h1>This page isn't here</h1>
+      <p class="text">The address may have a typo, or the page has moved or been taken down. The rest of the site is still bolted on.</p>
+      <p class="links">
+        <a class="button" href="/">Go to the home page</a>
+        <a href="/#work">See our work</a>
+        <a href="/#contact">Contact us</a>
+      </p>
     </main>
-
   </body>
-
 </html>

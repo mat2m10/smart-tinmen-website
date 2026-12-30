@@ -192,7 +192,7 @@ p { margin: 0; }
 .st-case { border-top: 0; padding-top: 24px; }
 .st-case .st-wrap { max-width: 980px; }
 .st-case-back { font: 500 13px/1.4 var(--mono); margin-bottom: 28px; }
-.st-case-back a { text-decoration: none; }
+.st-case-back a { display: inline-block; padding-block: 4px; text-decoration: none; }
 .st-case-back a:hover { text-decoration: underline; }
 .st-case-head { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-bottom: 40px; border-bottom: 1.5px solid var(--line); }
 .st-case-head .st-h2 { margin-block: 12px 16px; }
@@ -205,8 +205,9 @@ p { margin: 0; }
 .st-case-section > h2 { font-size: 22px; font-weight: 800; font-stretch: 110%; margin-bottom: 10px; }
 .st-case-section > p + p { margin-top: 12px; }
 .st-case-figures { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
-.st-case-figures div { padding: 12px 14px; border-right: 1.5px solid var(--line); }
-.st-case-figures div:last-child { border-right: 0; }
+/* Every cell draws its right and bottom line; the negative margin pushes the
+   outer ones under the frame (overflow: hidden), however the cells wrap. */
+.st-case-figures div { margin: 0 -1.5px -1.5px 0; padding: 12px 14px; border: solid var(--line); border-width: 0 1.5px 1.5px 0; }
 .st-case-figures dt { font: 500 12px/1.35 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .st-case-figures dd { margin: 4px 0 0; font: 800 24px/1.1 var(--display); font-stretch: 110%; font-variant-numeric: tabular-nums; }
 /* Numbered steps in one riveted-looking strip, numbers drawn by a CSS counter. */

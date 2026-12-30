@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_210100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -32,7 +32,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
     t.datetime "created_at", null: false
     t.bigint "created_by_id"
     t.datetime "done_at"
-    t.date "due_on", null: false
+    t.date "due_on"
     t.integer "effort", default: 1, null: false
     t.boolean "fixed_schedule", default: false, null: false
     t.text "notes"
@@ -45,6 +45,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
     t.string "due_time", limit: 5
     t.boolean "personal", default: false, null: false
     t.bigint "home_id", null: false
+    t.datetime "deleted_at"
+    t.boolean "taken", default: false, null: false
     t.index ["assignee_id"], name: "index_chores_on_assignee_id"
     t.index ["created_by_id"], name: "index_chores_on_created_by_id"
     t.index ["done_at"], name: "index_chores_on_done_at"
@@ -61,8 +63,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
     t.date "previous_due_on"
     t.datetime "updated_at", null: false
     t.bigint "user_id"
+    t.bigint "taken_by_id"
     t.index ["chore_id"], name: "index_completions_on_chore_id"
     t.index ["completed_on"], name: "index_completions_on_completed_on"
+    t.index ["taken_by_id"], name: "index_completions_on_taken_by_id"
     t.index ["user_id"], name: "index_completions_on_user_id"
   end
 
@@ -155,6 +159,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
     t.string "photo_type"
     t.datetime "updated_at", null: false
     t.bigint "home_id"
+    t.boolean "morning_reminder", default: false, null: false
+    t.date "last_reminded_on"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["home_id"], name: "index_users_on_home_id"
   end
@@ -165,6 +171,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
   add_foreign_key "chores", "users", column: "created_by_id"
   add_foreign_key "completions", "chores"
   add_foreign_key "completions", "users"
+  add_foreign_key "completions", "users", column: "taken_by_id", on_delete: :nullify
   add_foreign_key "events", "homes"
   add_foreign_key "events", "users", on_delete: :nullify
   add_foreign_key "homes", "users", column: "created_by_id", on_delete: :nullify

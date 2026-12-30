@@ -26,8 +26,26 @@ class Household::SessionsController < Household::BaseController
     redirect_to household_login_path, alert: "Google sign-in didn't work. Please try again."
   end
 
+  # A signed-out phone gets no more notifications: the button sends its push
+  # endpoint along, and the login page drops the subscription in the browser.
   def destroy
+    notice = "Signed out."
+    notice += " This phone gets no more notifications. After signing in, you can turn them on again in Profile." if forget_this_phone
     reset_session
-    redirect_to household_login_path, notice: "Signed out.", status: :see_other
+    flash[:signed_out] = true
+    redirect_to household_login_path, notice: notice, status: :see_other
+  end
+
+  private
+
+  # Whatever goes wrong here, the person is signed out. Returns whether a
+  # subscription was removed.
+  def forget_this_phone
+    return false unless params[:endpoint].is_a?(String) && current_user
+
+    current_user.push_subscriptions.where(endpoint: params[:endpoint]).delete_all.positive?
+  rescue StandardError => e
+    Rails.logger.error("Phone not forgotten at sign-out: #{e.class}")
+    false
   end
 end
