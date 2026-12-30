@@ -2,7 +2,7 @@
 # Every sentence must stay inside its source: the public repos listed under
 # `repos` and claim ids C19-C21. No result number until one is verified.
 slug: photogrammetry-turntable
-published: false
+published: true
 title: Automatic photogrammetry turntable
 kicker: Studio build · 3D capture
 summary: "A turntable that turns the object and fires the camera at each step. The photos go into a pipeline that builds a 3D model, and a rendered benchmark scene gives us something to check the result against."
