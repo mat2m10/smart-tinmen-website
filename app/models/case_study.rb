@@ -20,7 +20,7 @@ class CaseStudy
   # with the same id would break in-page links and aria-labelledby. The
   # template also gives every section heading the id "<section id>-heading", so
   # section ids may not end in that suffix either.
-  RESERVED_IDS = %w[main case-study-title figures open-source contact].freeze
+  RESERVED_IDS = %w[main case-study-title figures public-code contact].freeze
   HEADING_SUFFIX = "-heading"
 
   REQUIRED = %w[slug published title kicker summary updated card sections repos figures images cta].freeze
