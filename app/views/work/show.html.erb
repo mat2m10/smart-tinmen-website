@@ -30,7 +30,7 @@
             <dt>Updated</dt>
             <dd><time datetime="<%= study.updated.iso8601 %>"><%= study.updated.strftime("%-d %B %Y") %></time></dd>
             <% if study.repos.any? %>
-              <dt>Open source</dt>
+              <dt>Public code</dt>
               <dd><%= pluralize(study.repos.size, "repository", plural: "repositories") %></dd>
             <% end %>
             <% if all_steps.any? %>
@@ -48,7 +48,7 @@
       <% end %>
 
       <% if study.figures.any? %>
-        <section class="st-case-section" aria-labelledby="figures">
+        <section class="st-case-section">
           <h2 id="figures">In numbers</h2>
           <dl class="st-case-figures">
             <% study.figures.each do |figure| %>
@@ -62,7 +62,7 @@
       <% end %>
 
       <% study.sections.each do |section| %>
-        <section id="<%= section.id %>" class="st-case-section" aria-labelledby="<%= section.id %>-heading">
+        <section id="<%= section.id %>" class="st-case-section">
           <h2 id="<%= section.id %>-heading"><%= section.heading %></h2>
           <% section.paragraphs.each do |paragraph| %>
             <p><%= paragraph %></p>
@@ -84,8 +84,8 @@
       <% end %>
 
       <% if study.repos.any? %>
-        <section id="open-source" class="st-case-section" aria-labelledby="open-source-heading">
-          <h2 id="open-source-heading">What is open source</h2>
+        <section id="public-code" class="st-case-section">
+          <h2 id="public-code-heading">What is public</h2>
           <ul class="st-case-repos">
             <% study.repos.each do |repo| %>
               <li class="st-plate">
