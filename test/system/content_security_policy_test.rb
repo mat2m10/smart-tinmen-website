@@ -39,6 +39,16 @@ class ContentSecurityPolicyTest < ApplicationSystemTestCase
     assert_no_csp_violations
   end
 
+  test "the page for an old browser is styled under the CSP" do
+    page.driver.browser.execute_cdp("Network.setUserAgentOverride", userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3987.100 Safari/537.36")
+    visit root_url
+    assert_selector "h1", text: "Your browser is too old for this site"
+    assert_equal "10px", page.evaluate_script("getComputedStyle(document.querySelector('.button')).borderRadius")
+    assert_no_csp_violations
+  ensure
+    page.driver.browser.execute_cdp("Network.setUserAgentOverride", userAgent: "")
+  end
+
   test "the household app renders and runs its scripts without CSP violations" do
     visit household_login_url
     assert_button "Sign in with Google"
