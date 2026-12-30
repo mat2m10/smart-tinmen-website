@@ -185,14 +185,30 @@ class WorkControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the real home page links no case study while all are unpublished" do
+  test "the real home page links the published case studies and not the draft" do
     get root_url
-    assert_select "a[href^='/work/']", 0
+    assert_select "#work a[href='/work/photogrammetry-turntable']", count: 1, text: /Read the case study/
+    assert_select "#work a[href='/work/6dof-miniature-tracking']", count: 1, text: /Read the case study/
+    assert_select "a[href^='/work/']", 2
+    assert_not_includes response.body, "pangolin-detection"
   end
 
-  test "the real sitemap lists no case study while all are unpublished" do
+  test "the real sitemap lists the published case studies and not the draft" do
     get sitemap_url
-    assert_not_includes response.body, "/work/"
+    assert_includes response.body, "<loc>#{work_url('photogrammetry-turntable')}</loc>"
+    assert_includes response.body, "<loc>#{work_url('6dof-miniature-tracking')}</loc>"
+    assert_not_includes response.body, "pangolin-detection"
+  end
+
+  test "the real published pages render with show_unpublished off and the draft 404s" do
+    with_show_unpublished(false) do
+      %w[photogrammetry-turntable 6dof-miniature-tracking].each do |slug|
+        get work_url(slug)
+        assert_response :success
+      end
+      get work_url("pangolin-detection")
+      assert_response :not_found
+    end
   end
 
   private

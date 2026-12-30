@@ -12,8 +12,9 @@ class CaseStudyTest < ActiveSupport::TestCase
     end
   end
 
-  test "the first three pages stay unpublished until the content is signed off" do
-    assert_empty CaseStudy.load_dir(CaseStudy::DIR)[:studies].select(&:published?)
+  test "only the signed-off pages are published; pangolin stays a draft" do
+    published = CaseStudy.load_dir(CaseStudy::DIR)[:studies].select(&:published?).map(&:slug)
+    assert_equal %w[6dof-miniature-tracking photogrammetry-turntable], published
   end
 
   test "a valid file loads into frozen plain-text fields" do

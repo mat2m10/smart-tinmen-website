@@ -3,7 +3,7 @@
 # `repos` and claim ids C22-C25. No accuracy figure; driving a 3D model is a
 # plan, not a result (C23).
 slug: 6dof-miniature-tracking
-published: false
+published: true
 title: 6DoF tracking of tabletop miniatures
 kicker: Studio build · computer vision
 summary: "A prototype that uses printed markers on a hexagonal base so an ordinary camera can estimate where a miniature is and how it is turned."
